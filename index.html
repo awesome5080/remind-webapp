@@ -3,13 +3,13 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>RE-MIND | LINE Official Account Simulator</title>
+    <title>RE-MIND | Remember the Better You</title>
     <!-- Tailwind CSS -->
     <script src="https://cdn.tailwindcss.com"></script>
-    <!-- Google Fonts: Prompt, Sarabun & Inter -->
+    <!-- Google Fonts -->
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Prompt:ital,wght@0,300;0,400;0,500;0,600;0,700;1,400&family=Sarabun:wght@400;500;600;700&display=swap" rel="stylesheet">
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Prompt:wght@300;400;500;600;700&family=Sarabun:wght@400;500;600;700&display=swap" rel="stylesheet">
     <!-- Lucide Icons -->
     <script src="https://unpkg.com/lucide@latest"></script>
 
@@ -23,14 +23,6 @@
                         en: ['Inter', 'sans-serif'],
                     },
                     colors: {
-                        line: {
-                            bg: '#8CABD9',
-                            bgDark: '#7A9BC8',
-                            header: '#242C3D',
-                            green: '#06C755',
-                            userBubble: '#85E249',
-                            badge: '#00B900',
-                        },
                         sage: {
                             50: '#F2F7F4',
                             100: '#E1ECE5',
@@ -60,1196 +52,1293 @@
 
     <style>
         body {
-            background: radial-gradient(circle at top left, #F4F7F5 0%, #E8EEF5 100%);
+            background-color: #F4F7F5;
             color: #1E293B;
-            -webkit-tap-highlight-color: transparent;
         }
 
-        /* Custom Scrollbar inside LINE Chat & LIFF Modal */
-        .line-scroll::-webkit-scrollbar {
-            width: 4px;
-            height: 4px;
+        /* Smooth pop-up menu / modal sheet */
+        .sheet-backdrop {
+            transition: opacity 0.25s ease;
         }
-        .line-scroll::-webkit-scrollbar-track {
-            background: transparent;
+        .sheet-panel {
+            transition: transform 0.32s cubic-bezier(0.16, 1, 0.3, 1);
         }
-        .line-scroll::-webkit-scrollbar-thumb {
-            background: rgba(0, 0, 0, 0.18);
-            border-radius: 9999px;
-        }
-
-        /* Authentic LINE Chat Bubble Shapes */
-        .bubble-bot {
-            border-radius: 4px 18px 18px 18px;
-        }
-        .bubble-user {
-            border-radius: 18px 4px 18px 18px;
-        }
-
-        /* Typing Indicator Dots */
-        .typing-dot {
-            animation: typingBounce 1.4s infinite ease-in-out both;
-        }
-        .typing-dot:nth-child(1) { animation-delay: -0.32s; }
-        .typing-dot:nth-child(2) { animation-delay: -0.16s; }
-        @keyframes typingBounce {
-            0%, 80%, 100% { transform: scale(0.6); opacity: 0.4; }
-            40% { transform: scale(1); opacity: 1; }
-        }
-
-        /* Message Entry Animation */
-        @keyframes msgSlideIn {
-            from { opacity: 0; transform: translateY(10px) scale(0.98); }
-            to { opacity: 1; transform: translateY(0) scale(1); }
-        }
-        .animate-msg {
-            animation: msgSlideIn 0.28s cubic-bezier(0.22, 1, 0.36, 1) forwards;
-        }
-
-        /* LIFF Drawer Slide Up */
-        .liff-sheet {
-            transition: transform 0.38s cubic-bezier(0.16, 1, 0.3, 1);
-        }
-        .liff-closed {
+        .sheet-closed .sheet-panel {
             transform: translateY(100%);
-            pointer-events: none;
         }
-        .liff-open {
+        .sheet-open .sheet-panel {
             transform: translateY(0);
-            pointer-events: auto;
         }
-
-        /* Clean Recording Mode Overrides */
-        body.recording-mode {
-            background: #111827;
+        @keyframes fadeSlideUp {
+            from { opacity: 0; transform: translateY(10px); }
+            to { opacity: 1; transform: translateY(0); }
         }
-        body.recording-mode .outer-controls {
-            display: none !important;
-        }
-        body.recording-mode #exit-recording-pill {
-            display: flex !important;
+        .animate-result {
+            animation: fadeSlideUp 0.28s cubic-bezier(0.16, 1, 0.3, 1) forwards;
         }
     </style>
 </head>
-<body class="min-h-screen flex flex-col items-center justify-center p-3 sm:p-6 transition-colors duration-300">
+<body class="min-h-screen flex flex-col items-center">
 
-    <!-- Floating Exit Recording Button (Visible ONLY in Clean Recording Mode) -->
-    <button id="exit-recording-pill" onclick="toggleRecordingMode(false)" class="hidden fixed top-4 right-4 z-50 items-center gap-2 bg-white/15 hover:bg-white/25 backdrop-blur-md text-white border border-white/20 px-3.5 py-2 rounded-full text-xs font-medium shadow-lg transition cursor-pointer">
-        <i data-lucide="minimize-2" class="w-3.5 h-3.5"></i>
-        <span>ออกจากโหมดบันทึกหน้าจอ (Exit Clean Mode)</span>
-    </button>
-
-    <!-- Toast Notification Banner -->
-    <div id="toast-banner" class="fixed bottom-5 left-1/2 -translate-x-1/2 z-50 transform translate-y-20 opacity-0 transition-all duration-300 pointer-events-none">
-        <div class="bg-slate-900/95 text-white px-4 py-2.5 rounded-full shadow-xl flex items-center gap-2 text-xs font-medium border border-white/10">
-            <i data-lucide="check-circle-2" class="w-4 h-4 text-line-green"></i>
-            <span id="toast-text">บันทึกเรียบร้อยแล้ว</span>
+    <!-- Toast Notification -->
+    <div id="toast" class="fixed top-5 left-1/2 -translate-x-1/2 z-50 transform -translate-y-16 opacity-0 transition-all duration-300 pointer-events-none">
+        <div class="bg-slate-900 text-white px-4 py-2.5 rounded-full shadow-lg flex items-center gap-2 text-xs font-medium">
+            <i data-lucide="check-circle-2" class="w-4 h-4 text-emerald-400"></i>
+            <span id="toast-msg">บันทึกเรียบร้อยแล้ว</span>
         </div>
     </div>
 
-    <!-- Main Studio Wrapper -->
-    <div class="w-full max-w-6xl flex flex-col lg:flex-row items-center lg:items-stretch justify-center gap-6 lg:gap-10">
+    <!-- Mobile-First App Container -->
+    <div class="w-full max-w-md min-h-screen bg-[#FDFBF7] shadow-2xl flex flex-col relative pb-24 border-x border-slate-200/60">
 
-        <!-- ========================================================= -->
-        <!-- LEFT PANEL: PITCH DEMO & RECORDING CONTROLS               -->
-        <!-- ========================================================= -->
-        <aside class="outer-controls w-full max-w-md lg:w-[400px] flex flex-col justify-between bg-white/90 backdrop-blur-md rounded-3xl p-5 sm:p-6 border border-slate-200/80 shadow-xl">
-            <div>
-                <!-- Brand Header -->
-                <div class="flex items-center justify-between pb-4 border-b border-slate-100">
-                    <div class="flex items-center gap-3">
-                        <div class="w-10 h-10 rounded-2xl bg-gradient-to-br from-sage-500 to-sage-700 text-white flex items-center justify-center shadow-sm">
-                            <i data-lucide="heart-handshake" class="w-5 h-5"></i>
-                        </div>
+        <!-- Top Header -->
+        <header class="sticky top-0 z-20 bg-white/95 backdrop-blur-md border-b border-slate-100 px-5 py-3.5 flex items-center justify-between">
+            <div class="flex items-center gap-2.5">
+                <div class="w-9 h-9 rounded-2xl bg-gradient-to-br from-sage-500 to-sage-700 text-white flex items-center justify-center shadow-xs">
+                    <i data-lucide="heart-handshake" class="w-5 h-5"></i>
+                </div>
+                <div>
+                    <div class="flex items-center gap-1.5">
+                        <h1 class="font-bold text-base text-slate-800 font-en leading-none">RE-MIND</h1>
+                        <span class="text-[10px] font-semibold px-2 py-0.5 rounded-full bg-sage-100 text-sage-700">Web App</span>
+                    </div>
+                    <p class="text-[11px] text-slate-500 mt-0.5 font-en">Remember the Better You.</p>
+                </div>
+            </div>
+
+            <!-- Quick Menu Pop-up Trigger -->
+            <button type="button" onclick="openPopupMenu()" class="px-3 py-1.5 rounded-xl bg-slate-100 hover:bg-slate-200/80 text-slate-700 text-xs font-semibold flex items-center gap-1.5 transition cursor-pointer">
+                <i data-lucide="layout-grid" class="w-4 h-4 text-sage-600"></i>
+                <span>เมนู</span>
+            </button>
+        </header>
+
+        <!-- ===================================================== -->
+        <!-- TAB 0 (DEFAULT LANDING): WEEKLY MOOD CHECK-IN         -->
+        <!-- ===================================================== -->
+        <main id="view-checkin" class="flex-1 px-5 py-5 space-y-5">
+
+            <!-- Welcome Check-In Banner -->
+            <div class="bg-gradient-to-br from-sage-600 to-sage-700 rounded-3xl p-5 text-white shadow-md">
+                <div class="flex items-center justify-between">
+                    <span class="text-[11px] uppercase tracking-wider text-sage-100 font-en font-semibold">Weekly Check-In</span>
+                    <span class="text-[10px] bg-white/15 px-2.5 py-0.5 rounded-full">LINE OA Check-in</span>
+                </div>
+                <h2 class="text-lg font-bold mt-1.5 leading-snug">สัปดาห์นี้สภาพจิตใจของคุณเป็นอย่างไรบ้าง? 🤍</h2>
+                <p class="text-xs text-sage-100/90 mt-1.5 leading-relaxed">
+                    เลือกความรู้สึกที่ตรงกับตัวคุณตอนนี้ เพื่อรับการดูแลที่เหมาะสมจากสิ่งที่คุณเคยเตรียมไว้
+                </p>
+            </div>
+
+            <!-- 3 Mood Check-In Action Cards -->
+            <section class="space-y-2.5">
+                <button type="button" onclick="selectMoodCheckin('good')" id="mood-btn-good" class="w-full p-4 rounded-3xl bg-white hover:bg-emerald-50/60 border-2 border-slate-200/80 text-left flex items-center justify-between shadow-2xs transition cursor-pointer active:scale-[0.99]">
+                    <div class="flex items-center gap-3.5">
+                        <span class="w-11 h-11 rounded-2xl bg-emerald-100 text-emerald-700 flex items-center justify-center text-xl shrink-0">😊</span>
                         <div>
-                            <div class="flex items-center gap-1.5">
-                                <h1 class="font-bold text-lg text-slate-800 font-en tracking-tight">RE-MIND</h1>
-                                <span class="text-[10px] font-semibold px-2 py-0.5 rounded-full bg-emerald-100 text-emerald-800 font-en">LINE OA</span>
-                            </div>
-                            <p class="text-xs text-slate-500 font-en">Remember the Better You.</p>
+                            <div class="text-sm font-bold text-slate-800">ดีมาก / ปกติดี</div>
+                            <div class="text-xs text-slate-500 mt-0.5">รู้สึกสบายใจ รับมือกับเรื่องต่างๆ ได้</div>
                         </div>
                     </div>
-                    <button onclick="toggleRecordingMode(true)" title="ซ่อนแถบควบคุมด้านข้างเพื่ออัดวิดีโอหน้าจอ" class="flex items-center gap-1.5 px-3 py-2 rounded-xl bg-slate-900 hover:bg-slate-800 text-white text-xs font-medium shadow-xs transition cursor-pointer">
-                        <i data-lucide="video" class="w-3.5 h-3.5 text-rose-400"></i>
-                        <span>Clean Mode</span>
+                    <i data-lucide="chevron-right" class="w-5 h-5 text-slate-400"></i>
+                </button>
+
+                <button type="button" onclick="selectMoodCheckin('struggling')" id="mood-btn-struggling" class="w-full p-4 rounded-3xl bg-white hover:bg-amberSoft-50/80 border-2 border-slate-200/80 text-left flex items-center justify-between shadow-2xs transition cursor-pointer active:scale-[0.99]">
+                    <div class="flex items-center gap-3.5">
+                        <span class="w-11 h-11 rounded-2xl bg-amberSoft-100 text-amberSoft-700 flex items-center justify-center text-xl shrink-0">😔</span>
+                        <div>
+                            <div class="text-sm font-bold text-slate-800">เริ่มเครียด / รู้สึกแย่</div>
+                            <div class="text-xs text-slate-500 mt-0.5">เหนื่อยล้า กังวล อยากได้กำลังใจและวิธีรับมือ</div>
+                        </div>
+                    </div>
+                    <i data-lucide="chevron-right" class="w-5 h-5 text-slate-400"></i>
+                </button>
+
+                <button type="button" onclick="selectMoodCheckin('crisis')" id="mood-btn-crisis" class="w-full p-4 rounded-3xl bg-white hover:bg-coralSoft-50/80 border-2 border-slate-200/80 text-left flex items-center justify-between shadow-2xs transition cursor-pointer active:scale-[0.99]">
+                    <div class="flex items-center gap-3.5">
+                        <span class="w-11 h-11 rounded-2xl bg-coralSoft-100 text-coralSoft-600 flex items-center justify-center text-xl shrink-0">🆘</span>
+                        <div>
+                            <div class="text-sm font-bold text-slate-800">ไม่ไหวแล้ว / ต้องการคนช่วย</div>
+                            <div class="text-xs text-slate-500 mt-0.5">รู้สึกหนักเกินรับไหว อยากคุยกับคนที่ไว้ใจหรือผู้เชี่ยวชาญ</div>
+                        </div>
+                    </div>
+                    <i data-lucide="chevron-right" class="w-5 h-5 text-slate-400"></i>
+                </button>
+            </section>
+
+            <!-- Dynamic Response Container -->
+            <div id="checkin-result-area" class="hidden space-y-3"></div>
+
+            <!-- 1-Month Progression Tracker (4 Weeks & 30-Day Overview) -->
+            <section id="monthly-progression-section" class="bg-white rounded-3xl border border-slate-200/80 p-4 shadow-2xs space-y-3">
+                <div class="flex items-center justify-between">
+                    <div>
+                        <h3 class="text-xs font-bold text-slate-800 flex items-center gap-1.5">
+                            <i data-lucide="trending-up" class="w-4 h-4 text-sage-600"></i>
+                            <span>ภาพรวมความต่อเนื่อง 1 เดือน (4 สัปดาห์ล่าสุด)</span>
+                        </h3>
+                        <p id="month-progress-subtitle" class="text-[11px] text-slate-500 mt-0.5">ดูพัฒนาการและความสม่ำเสมอตลอด 1 เดือน</p>
+                    </div>
+                    <span id="month-checkin-count-badge" class="text-[10px] font-bold px-2.5 py-0.5 rounded-full bg-sage-50 text-sage-700 border border-sage-200">
+                        0 / 4 สัปดาห์
+                    </span>
+                </div>
+
+                <!-- 4-Week Visual Progression Bar -->
+                <div id="month-four-weeks-grid" class="grid grid-cols-4 gap-2"></div>
+
+                <!-- Compact 1-Month Summary Stats -->
+                <div class="grid grid-cols-3 gap-2 pt-1">
+                    <div class="p-2.5 rounded-2xl bg-sage-50/70 border border-sage-200/60 text-center">
+                        <div id="month-good-count" class="text-sm font-bold text-sage-700">0</div>
+                        <div class="text-[10px] text-slate-500 mt-0.5">สัปดาห์ที่สบายใจ</div>
+                    </div>
+                    <div class="p-2.5 rounded-2xl bg-amberSoft-50/80 border border-amberSoft-200/70 text-center">
+                        <div id="month-tough-count" class="text-sm font-bold text-amberSoft-700">0</div>
+                        <div class="text-[10px] text-slate-500 mt-0.5">สัปดาห์ที่เหนื่อย/หนัก</div>
+                    </div>
+                    <div class="p-2.5 rounded-2xl bg-slate-50 border border-slate-200/70 text-center">
+                        <div id="month-streak-count" class="text-sm font-bold text-slate-800">0</div>
+                        <div class="text-[10px] text-slate-500 mt-0.5">เช็กอินต่อเนื่อง (สัปดาห์)</div>
+                    </div>
+                </div>
+
+                <p id="month-progression-insight" class="text-[11px] text-slate-600 bg-slate-50/90 rounded-2xl px-3 py-2 border border-slate-100 leading-relaxed"></p>
+            </section>
+
+            <!-- Subtle Quick Links -->
+            <div class="pt-1 flex items-center justify-center gap-2 text-[11px] text-slate-500">
+                <span>ยังไม่ได้เขียนจดหมายถึงตัวเอง?</span>
+                <button type="button" onclick="switchTab('letter')" class="font-bold text-amberSoft-600 hover:underline cursor-pointer">
+                    เขียนจดหมาย Good-Day Me →
+                </button>
+            </div>
+
+        </main>
+
+        <!-- ===================================================== -->
+        <!-- TAB 1: LETTER FROM GOOD-DAY ME                        -->
+        <!-- ===================================================== -->
+        <main id="view-letter" class="hidden flex-1 px-5 py-5 space-y-5">
+
+            <!-- Saved Letter Preview Card -->
+            <section class="bg-gradient-to-br from-amberSoft-100/80 to-amberSoft-50 rounded-3xl p-5 border border-amberSoft-200 shadow-xs space-y-3">
+                <div class="flex items-center justify-between">
+                    <span class="text-[11px] font-bold uppercase tracking-wider text-amberSoft-600 font-en">Letter from Good-Day Me</span>
+                    <span class="text-[11px] font-semibold text-sage-700 bg-white/80 px-2.5 py-0.5 rounded-full">จดหมายของคุณ</span>
+                </div>
+                <p id="saved-letter-preview" class="text-[15px] text-slate-800 leading-7 font-body whitespace-pre-line"></p>
+                <div class="pt-1 flex items-center gap-2">
+                    <button type="button" onclick="openRecallModal()" class="flex-1 py-2.5 px-3 bg-amberSoft-500 hover:bg-amberSoft-600 text-white rounded-2xl text-xs font-bold shadow-xs flex items-center justify-center gap-1.5 transition cursor-pointer">
+                        <i data-lucide="book-open-check" class="w-4 h-4"></i>
+                        <span>เปิดอ่านแบบเต็มจอ</span>
+                    </button>
+                </div>
+            </section>
+
+            <!-- Write / Update Letter Card -->
+            <section class="bg-white rounded-3xl p-5 border border-slate-200/80 shadow-xs space-y-4">
+                <div>
+                    <h2 class="text-base font-bold text-slate-800">เขียนจดหมายฉบับใหม่ ✉️</h2>
+                    <p class="text-xs text-slate-500">แตะช่องด้านล่างเพื่อพิมพ์ใหม่ได้ทันที</p>
+                </div>
+
+                <!-- 1-Tap Starter Chips -->
+                <div class="flex flex-wrap gap-1.5">
+                    <button type="button" onclick="appendChip('ใจดีกับตัวเองหน่อยนะ วันนี้ทำเต็มที่แล้ว 💛')" class="px-2.5 py-1 rounded-full bg-amberSoft-50 hover:bg-amberSoft-100 border border-amberSoft-200 text-amberSoft-700 text-[11px] font-medium transition cursor-pointer">
+                        + ใจดีกับตัวเองหน่อยนะ
+                    </button>
+                    <button type="button" onclick="appendChip('พักก่อน ไม่เป็นไรเลย ค่อยๆ ก้าวไปทีละนิด 🌿')" class="px-2.5 py-1 rounded-full bg-sage-50 hover:bg-sage-100 border border-sage-200 text-sage-700 text-[11px] font-medium transition cursor-pointer">
+                        + พักก่อน ไม่เป็นไรเลย
                     </button>
                 </div>
 
-                <!-- Pitch Video Demo Shortcuts -->
-                <div class="mt-5">
-                    <div class="flex items-center justify-between mb-2.5">
-                        <span class="text-xs font-bold text-slate-700 uppercase tracking-wider flex items-center gap-1.5">
-                            <i data-lucide="clapperboard" class="w-3.5 h-3.5 text-sage-600"></i>
-                            <span>จำลองฉากสำหรับคลิป Pitching</span>
-                        </span>
-                        <button onclick="resetChat()" class="text-[11px] text-slate-400 hover:text-slate-700 flex items-center gap-1 cursor-pointer">
-                            <i data-lucide="rotate-ccw" class="w-3 h-3"></i> รีเซ็ตแชท
-                        </button>
-                    </div>
-                    <p class="text-xs text-slate-500 mb-3 leading-relaxed">
-                        กดปุ่มด้านล่างเพื่อจำลองเหตุการณ์จริงในหน้าจอโทรศัพท์ หรือกดใช้งานผ่าน <strong>Rich Menu</strong> ด้านล่างจอแชทได้โดยตรง
-                    </p>
+                <!-- Letter Textarea (Starts EMPTY with Placeholder) -->
+                <div class="bg-[#FDFBF7] rounded-2xl border border-amberSoft-200 p-3.5 focus-within:border-amberSoft-500 transition">
+                    <textarea id="letter-input" rows="4" class="w-full bg-transparent text-[15px] text-slate-800 leading-7 font-body resize-none focus:outline-none placeholder:text-slate-400" placeholder="พิมพ์ข้อความให้กำลังใจตัวเองในวันที่เหนื่อย เช่น ไม่จำเป็นต้องแก้ทุกปัญหาให้เสร็จในวันนี้ แค่หายใจเข้าลึกๆ แล้วค่อยๆ ก้าวไปทีละนิด..."></textarea>
+                </div>
 
-                    <div class="space-y-2.5">
-                        <!-- Demo 1: Write Letter -->
-                        <button onclick="openLiffDrawer('letter')" class="w-full text-left p-3.5 rounded-2xl bg-amberSoft-50 hover:bg-amberSoft-100/70 border border-amberSoft-200 transition cursor-pointer group">
-                            <div class="flex items-center justify-between">
-                                <span class="text-xs font-bold text-amberSoft-600 flex items-center gap-1.5">
-                                    <span class="w-5 h-5 rounded-full bg-amberSoft-500 text-white text-[11px] flex items-center justify-center">1</span>
-                                    <span>เขียนจดหมายจากตัวเราในวันที่ดี</span>
-                                </span>
-                                <i data-lucide="chevron-right" class="w-4 h-4 text-amberSoft-500 group-hover:translate-x-0.5 transition-transform"></i>
-                            </div>
-                            <p class="text-[11px] text-slate-600 mt-1 pl-6">เปิดหน้าต่าง LINE LIFF เพื่อเขียน <em>Letter from Good-Day Me</em> และวิธีรับมือ</p>
-                        </button>
-
-                        <!-- Demo 2: Struggling Check-in (Core Magic) -->
-                        <button onclick="runDemoScenario('struggling')" class="w-full text-left p-3.5 rounded-2xl bg-sage-50 hover:bg-sage-100/80 border border-sage-200 transition cursor-pointer group">
-                            <div class="flex items-center justify-between">
-                                <span class="text-xs font-bold text-sage-700 flex items-center gap-1.5">
-                                    <span class="w-5 h-5 rounded-full bg-sage-600 text-white text-[11px] flex items-center justify-center">2</span>
-                                    <span>เช็กอิน: วันที่เริ่มเครียด / รู้สึกแย่</span>
-                                </span>
-                                <i data-lucide="sparkles" class="w-4 h-4 text-sage-600"></i>
-                            </div>
-                            <p class="text-[11px] text-slate-600 mt-1 pl-6">ระบบดึง <strong>จดหมายที่เคยเขียนไว้</strong> + <strong>วิธีรับมือ</strong> กลับมาเตือนใจในแชท</p>
-                        </button>
-
-                        <!-- Demo 3: Crisis Safety Escalation -->
-                        <button onclick="runDemoScenario('crisis')" class="w-full text-left p-3.5 rounded-2xl bg-coralSoft-50 hover:bg-coralSoft-100/70 border border-coralSoft-100 transition cursor-pointer group">
-                            <div class="flex items-center justify-between">
-                                <span class="text-xs font-bold text-coralSoft-600 flex items-center gap-1.5">
-                                    <span class="w-5 h-5 rounded-full bg-coralSoft-500 text-white text-[11px] flex items-center justify-center">3</span>
-                                    <span>เช็กอิน: ภาวะวิกฤต / ไม่ไหวแล้ว</span>
-                                </span>
-                                <i data-lucide="phone-call" class="w-4 h-4 text-coralSoft-500"></i>
-                            </div>
-                            <p class="text-[11px] text-slate-600 mt-1 pl-6">แสดงปุ่มโทรหา <strong>บุคคลที่ไว้ใจ</strong> และ <strong>สายด่วนสุขภาพจิต 1323</strong> ทันที</p>
-                        </button>
-
-                        <!-- Demo 4: Good Day Check-in -->
-                        <button onclick="runDemoScenario('good')" class="w-full text-left p-3 rounded-2xl bg-slate-50 hover:bg-slate-100 border border-slate-200/80 transition cursor-pointer flex items-center justify-between">
-                            <span class="text-xs font-semibold text-slate-700 flex items-center gap-1.5">
-                                <span class="w-5 h-5 rounded-full bg-emerald-500 text-white text-[11px] flex items-center justify-center">4</span>
-                                <span>เช็กอิน: วันที่สภาพจิตใจปกติ (Good Day)</span>
-                            </span>
-                            <span class="text-[11px] text-slate-400">เสริมพลังบวก →</span>
+                <!-- Coping Tools Selection + Custom Coping Input -->
+                <div class="space-y-2">
+                    <span class="text-xs font-bold text-slate-700 block">เลือกหรือเพิ่มวิธีรับมือเมื่อรู้สึกไม่ดี:</span>
+                    <div id="coping-chips" class="grid grid-cols-2 gap-2"></div>
+                    <div class="flex gap-2 pt-1">
+                        <input id="custom-coping-input" type="text" onkeydown="if(event.key==='Enter'){event.preventDefault(); addCustomCoping();}" class="flex-1 rounded-xl bg-slate-50 border border-slate-200 px-3 py-2 text-xs text-slate-800 focus:outline-none focus:bg-white focus:border-sage-500 placeholder:text-slate-400" placeholder="เพิ่มวิธีรับมือของคุณเอง...">
+                        <button type="button" onclick="addCustomCoping()" class="px-3.5 py-2 rounded-xl bg-sage-100 hover:bg-sage-200 text-sage-800 text-xs font-bold transition cursor-pointer">
+                            เพิ่ม
                         </button>
                     </div>
                 </div>
-            </div>
 
-            <!-- Scientific Basis Footer inside Control Panel -->
-            <div class="mt-6 pt-4 border-t border-slate-100">
-                <div class="bg-slate-50 rounded-2xl p-3.5 border border-slate-200/60">
-                    <div class="text-[11px] font-bold text-slate-700 mb-1 flex items-center gap-1.5">
-                        <i data-lucide="shield-check" class="w-3.5 h-3.5 text-sage-600"></i>
-                        <span>หลักวิทยาศาสตร์เบื้องหลังระบบ LINE OA</span>
+                <!-- Trusted Contact Inputs (Starts EMPTY with Placeholder — No Fake Default Number) -->
+            <div class="pt-2 border-t border-slate-100 space-y-2.5">
+                <div class="flex items-center justify-between">
+                    <span class="text-xs font-bold text-coralSoft-600">คนที่ไว้ใจ (เพิ่มได้หลายคน เช่น พ่อ แม่ เพื่อน)</span>
+                    <div class="flex items-center gap-2">
+                        <span id="saved-contacts-count" class="text-[10px] text-slate-400">0 คน</span>
+                        <button type="button" id="toggle-edit-contacts-btn" onclick="toggleEditTrustedContacts()" class="px-2.5 py-1 rounded-lg bg-slate-100 hover:bg-slate-200 text-slate-700 text-[11px] font-bold transition cursor-pointer">
+                            แก้ไข
+                        </button>
                     </div>
-                    <ul class="text-[11px] text-slate-500 space-y-1 leading-snug">
-                        <li>• <strong>Caring Contacts:</strong> ทักทายสม่ำเสมอโดยไม่สร้างภาระ</li>
-                        <li>• <strong>Self-Compassion:</strong> ส่งจดหมายจากตัวเราในวันที่ดี</li>
-                        <li>• <strong>WRAP:</strong> ทบทวนแผนรับมือและส่งต่อผู้เชี่ยวชาญ 1323</li>
-                    </ul>
                 </div>
-            </div>
-        </aside>
-
-        <!-- ========================================================= -->
-        <!-- RIGHT PANEL: REALISTIC SMARTPHONE LINE OA SIMULATOR       -->
-        <!-- ========================================================= -->
-        <main class="flex items-center justify-center">
-            <!-- iPhone-style Bezel -->
-            <div class="w-[375px] sm:w-[400px] h-[760px] max-h-[92vh] bg-slate-900 rounded-[48px] p-3 shadow-[0_25px_70px_-15px_rgba(15,23,42,0.45)] border-[4px] border-slate-800 relative flex flex-col">
-                
-                <!-- Inner Smartphone Screen -->
-                <div class="w-full h-full bg-line-bg rounded-[38px] overflow-hidden flex flex-col relative">
-
-                    <!-- 1. Mobile Status Bar -->
-                    <div class="bg-line-header text-white px-6 pt-2.5 pb-1.5 flex items-center justify-between text-[11px] font-en select-none shrink-0">
-                        <span class="font-semibold">20:24</span>
-                        <!-- Dynamic Island / Notch -->
-                        <div class="w-24 h-5 bg-black rounded-full flex items-center justify-end px-2">
-                            <div class="w-2 h-2 rounded-full bg-slate-800 border border-slate-700"></div>
-                        </div>
-                        <div class="flex items-center gap-1.5">
-                            <i data-lucide="signal" class="w-3.5 h-3.5"></i>
-                            <i data-lucide="wifi" class="w-3.5 h-3.5"></i>
-                            <i data-lucide="battery-full" class="w-4 h-4"></i>
-                        </div>
+                <div id="trusted-contacts-form-panel" class="hidden space-y-2 p-3 rounded-2xl bg-slate-50/90 border border-slate-200/80">
+                    <div class="grid grid-cols-2 gap-2">
+                        <input id="contact-name-input" type="text" class="rounded-xl bg-white border border-slate-200 px-3 py-2 text-xs text-slate-800 focus:outline-none focus:border-coralSoft-500 placeholder:text-slate-400" placeholder="เช่น พ่อ / แม่ / เพื่อน">
+                        <input id="contact-phone-input" type="tel" class="rounded-xl bg-white border border-slate-200 px-3 py-2 text-xs text-slate-800 focus:outline-none focus:border-coralSoft-500 placeholder:text-slate-400" placeholder="เบอร์โทรศัพท์จริง">
                     </div>
-
-                    <!-- 2. LINE Official Account Chat Header -->
-                    <header class="bg-line-header text-white px-3.5 py-2.5 flex items-center justify-between shadow-md z-10 shrink-0">
-                        <div class="flex items-center gap-2">
-                            <button onclick="resetChat()" title="รีเซ็ตห้องแชท" class="p-1 hover:bg-white/10 rounded-full transition cursor-pointer">
-                                <i data-lucide="chevron-left" class="w-6 h-6 text-white"></i>
-                            </button>
-                            <!-- OA Avatar -->
-                            <div class="relative">
-                                <div class="w-9 h-9 rounded-full bg-gradient-to-br from-sage-500 to-sage-700 flex items-center justify-center border border-white/25 shadow-xs">
-                                    <i data-lucide="heart-handshake" class="w-4 h-4 text-white"></i>
-                                </div>
-                                <span class="absolute -bottom-0.5 -right-0.5 w-3.5 h-3.5 rounded-full bg-line-badge border-2 border-line-header flex items-center justify-center">
-                                    <i data-lucide="shield-check" class="w-2 h-2 text-white"></i>
-                                </span>
-                            </div>
-                            <div>
-                                <div class="flex items-center gap-1">
-                                    <h2 class="font-bold text-sm tracking-tight font-en">RE-MIND Official</h2>
-                                </div>
-                                <p class="text-[10px] text-slate-300 leading-none mt-0.5">Remember the Better You • ตอบกลับอัตโนมัติ</p>
-                            </div>
-                        </div>
-
-                        <div class="flex items-center gap-1">
-                            <button onclick="openLiffDrawer('letter')" title="แก้ไขจดหมายและข้อมูลส่วนตัว" class="p-1.5 hover:bg-white/10 rounded-full transition cursor-pointer">
-                                <i data-lucide="file-edit" class="w-4 h-4 text-slate-200"></i>
-                            </button>
-                            <button onclick="openLiffDrawer('card')" title="ดูการ์ด Pocket Wellness Map" class="p-1.5 hover:bg-white/10 rounded-full transition cursor-pointer">
-                                <i data-lucide="menu" class="w-5 h-5 text-slate-200"></i>
-                            </button>
-                        </div>
-                    </header>
-
-                    <!-- 3. LINE Chat Feed Area -->
-                    <div id="chat-feed" class="flex-1 overflow-y-auto line-scroll px-3 py-3 space-y-3 bg-gradient-to-b from-[#8CABD9] to-[#82A3D4]">
-                        <!-- Chat bubbles dynamically inserted here -->
-                    </div>
-
-                    <!-- 4. Bottom Input Bar + Expandable LINE Rich Menu -->
-                    <div class="bg-white border-t border-slate-200 z-10 shrink-0">
-                        
-                        <!-- Text Input & Rich Menu Toggle Bar -->
-                        <div class="px-2.5 py-2 flex items-center gap-2 bg-white">
-                            <button onclick="toggleRichMenu()" title="เปิด/ปิด ริชเมนู" class="p-1.5 rounded-lg text-slate-500 hover:bg-slate-100 transition cursor-pointer">
-                                <i data-lucide="layout-grid" class="w-5 h-5 text-sage-600"></i>
-                            </button>
-                            <form onsubmit="handleCustomMessage(event)" class="flex-1 flex items-center bg-slate-100 rounded-full px-3.5 py-1.5">
-                                <input id="chat-input" type="text" placeholder="พิมพ์ข้อความหรือเลือกเมนูด้านล่าง..." class="bg-transparent text-xs text-slate-800 w-full focus:outline-none">
-                                <button type="submit" class="text-sage-600 hover:text-sage-700 ml-1 cursor-pointer">
-                                    <i data-lucide="send" class="w-4 h-4"></i>
-                                </button>
-                            </form>
-                        </div>
-
-                        <!-- LINE RICH MENU (ริชเมนู 3 ช่องหลัก) -->
-                        <div id="line-rich-menu" class="border-t border-slate-200 bg-slate-50 transition-all duration-300 overflow-hidden">
-                            <!-- Rich Menu Grid -->
-                            <div class="grid grid-cols-3 gap-[1px] bg-slate-200 border-b border-slate-200">
-                                
-                                <!-- Tile 1: Write Letter from Good-Day Me -->
-                                <button onclick="openLiffDrawer('letter')" class="bg-gradient-to-b from-amberSoft-50 to-white hover:from-amberSoft-100/70 p-2.5 flex flex-col items-center justify-center text-center gap-1.5 transition cursor-pointer active:scale-95">
-                                    <div class="w-10 h-10 rounded-2xl bg-amberSoft-100 text-amberSoft-600 flex items-center justify-center shadow-2xs">
-                                        <i data-lucide="mail-plus" class="w-5 h-5"></i>
-                                    </div>
-                                    <div>
-                                        <div class="text-[11px] font-bold text-slate-800 leading-tight">เขียนจดหมาย</div>
-                                        <div class="text-[9px] text-amberSoft-600 font-medium leading-tight mt-0.5">Good-Day Me</div>
-                                    </div>
-                                </button>
-
-                                <!-- Tile 2: Weekly Mood Check-in -->
-                                <button onclick="triggerWeeklyCheckInPrompt()" class="bg-gradient-to-b from-sage-50 to-white hover:from-sage-100/80 p-2.5 flex flex-col items-center justify-center text-center gap-1.5 transition cursor-pointer active:scale-95">
-                                    <div class="w-10 h-10 rounded-2xl bg-sage-600 text-white flex items-center justify-center shadow-xs">
-                                        <i data-lucide="heart-pulse" class="w-5 h-5"></i>
-                                    </div>
-                                    <div>
-                                        <div class="text-[11px] font-bold text-sage-800 leading-tight">เช็กอินอารมณ์</div>
-                                        <div class="text-[9px] text-sage-600 font-medium leading-tight mt-0.5">ประจำสัปดาห์</div>
-                                    </div>
-                                </button>
-
-                                <!-- Tile 3: Pocket Card & Emergency SOS -->
-                                <button onclick="openLiffDrawer('card')" class="bg-gradient-to-b from-coralSoft-50 to-white hover:from-coralSoft-100/70 p-2.5 flex flex-col items-center justify-center text-center gap-1.5 transition cursor-pointer active:scale-95">
-                                    <div class="w-10 h-10 rounded-2xl bg-coralSoft-100 text-coralSoft-600 flex items-center justify-center shadow-2xs">
-                                        <i data-lucide="phone-forwarded" class="w-5 h-5"></i>
-                                    </div>
-                                    <div>
-                                        <div class="text-[11px] font-bold text-slate-800 leading-tight">การ์ด & ติดต่อด่วน</div>
-                                        <div class="text-[9px] text-coralSoft-600 font-medium leading-tight mt-0.5">Pocket Map / 1323</div>
-                                    </div>
-                                </button>
-
-                            </div>
-
-                            <!-- Rich Menu Bottom Handle Bar -->
-                            <button onclick="toggleRichMenu()" class="w-full py-1.5 bg-white hover:bg-slate-50 flex items-center justify-center gap-1 text-[10px] font-medium text-slate-500 cursor-pointer">
-                                <span>เมนูหลัก RE-MIND (Rich Menu)</span>
-                                <i id="rich-menu-chevron" data-lucide="chevron-down" class="w-3 h-3"></i>
-                            </button>
-                        </div>
-
-                        <!-- Home Indicator Bar -->
-                        <div class="bg-white pb-2 pt-0.5 flex justify-center">
-                            <div class="w-28 h-1 bg-slate-300 rounded-full"></div>
-                        </div>
-                    </div>
-
-                    <!-- ========================================================= -->
-                    <!-- 5. IN-APP LINE LIFF DRAWER (Letter Editor & Pocket Card)  -->
-                    <!-- ========================================================= -->
-                    <div id="liff-drawer" class="liff-sheet liff-closed absolute inset-0 top-7 bg-[#FDFBF7] rounded-t-[28px] z-30 flex flex-col shadow-2xl border-t border-slate-200">
-                        
-                        <!-- LIFF Minimal Header -->
-                        <div class="px-5 py-3.5 border-b border-slate-100 flex items-center justify-between bg-white rounded-t-[28px] shrink-0">
-                            <div class="flex items-center gap-2">
-                                <span class="w-2 h-2 rounded-full bg-line-green"></span>
-                                <span id="liff-title" class="text-sm font-bold text-slate-800">จดหมายจากตัวเราในวันที่ดี</span>
-                            </div>
-                            <button onclick="closeLiffDrawer()" class="w-8 h-8 rounded-full bg-slate-100 hover:bg-slate-200 flex items-center justify-center text-slate-600 cursor-pointer transition">
-                                <i data-lucide="x" class="w-4 h-4"></i>
-                            </button>
-                        </div>
-
-                        <!-- Clean Mode Switcher (Write Letter vs Pocket Map Card) -->
-                        <div class="px-5 pt-3 pb-2 bg-white border-b border-slate-100 flex items-center justify-between shrink-0">
-                            <div class="flex gap-2 w-full">
-                                <button id="liff-tab-letter" onclick="switchLiffTab('letter')" class="flex-1 py-2 rounded-xl text-xs font-bold bg-amberSoft-500 text-white shadow-2xs transition cursor-pointer">
-                                    ✉️ เขียนจดหมาย
-                                </button>
-                                <button id="liff-tab-card" onclick="switchLiffTab('card')" class="flex-1 py-2 rounded-xl text-xs font-semibold bg-slate-100 text-slate-600 hover:bg-slate-200/70 transition cursor-pointer">
-                                    🧭 การ์ดดูแลใจ
-                                </button>
-                            </div>
-                        </div>
-
-                        <!-- ===================================================== -->
-                        <!-- LIFF BODY 1: 2-STEP LETTER EDITOR (Zero Pre-filled)   -->
-                        <!-- ===================================================== -->
-                        <div id="liff-body-letter" class="flex-1 overflow-y-auto line-scroll px-5 py-4 flex flex-col justify-between">
-                            
-                            <!-- Step Progress Pill -->
-                            <div class="flex items-center justify-center gap-2 mb-3 shrink-0">
-                                <span id="step-dot-1" class="h-1.5 w-8 rounded-full bg-amberSoft-500 transition-all duration-300"></span>
-                                <span id="step-dot-2" class="h-1.5 w-8 rounded-full bg-slate-200 transition-all duration-300"></span>
-                            </div>
-
-                            <!-- STEP 1: Write the Letter (Starts Empty with Placeholder) -->
-                            <div id="letter-step-1" class="flex-1 flex flex-col space-y-3.5">
-                                <div class="flex items-start justify-between gap-2">
-                                    <div>
-                                        <h3 class="text-base font-bold text-slate-800">เขียนถึงตัวเองในวันที่เหนื่อย ✉️</h3>
-                                        <p class="text-xs text-slate-500 mt-0.5">แตะช่องด้านล่างเพื่อพิมพ์ใหม่ได้ทันที</p>
-                                    </div>
-                                    <button type="button" onclick="fillLetterExample()" class="shrink-0 px-2.5 py-1.5 rounded-xl bg-amberSoft-100 hover:bg-amberSoft-200 text-amberSoft-700 text-[11px] font-bold flex items-center gap-1 transition cursor-pointer active:scale-95">
-                                        <i data-lucide="sparkles" class="w-3 h-3"></i>
-                                        <span>ใส่ข้อความตัวอย่าง</span>
-                                    </button>
-                                </div>
-
-                                <!-- 3 Short Tap-to-Insert Starter Chips -->
-                                <div class="flex flex-wrap gap-1.5">
-                                    <button type="button" onclick="appendStarterChip('ใจดีกับตัวเองหน่อยนะ วันนี้ทำเต็มที่แล้ว 💛')" class="px-2.5 py-1 rounded-full bg-amberSoft-50 hover:bg-amberSoft-100 border border-amberSoft-200 text-amberSoft-700 text-[11px] font-medium transition cursor-pointer active:scale-95">
-                                        + ใจดีกับตัวเองหน่อยนะ
-                                    </button>
-                                    <button type="button" onclick="appendStarterChip('พักก่อน ไม่เป็นไรเลย ค่อยๆ ก้าวไปทีละนิด 🌿')" class="px-2.5 py-1 rounded-full bg-sage-50 hover:bg-sage-100 border border-sage-200 text-sage-700 text-[11px] font-medium transition cursor-pointer active:scale-95">
-                                        + พักก่อน ไม่เป็นไรเลย
-                                    </button>
-                                    <button type="button" onclick="appendStarterChip('เธอเคยผ่านเรื่องยากกว่านี้มาได้แล้ว ✨')" class="px-2.5 py-1 rounded-full bg-sky-50 hover:bg-sky-100 border border-sky-200 text-sky-700 text-[11px] font-medium transition cursor-pointer active:scale-95">
-                                        + เธอเคยผ่านมาได้แล้ว
-                                    </button>
-                                </div>
-
-                                <!-- Clean Lined Stationery Card (Empty Value + Full Example Placeholder) -->
-                                <div class="flex-1 flex flex-col bg-white rounded-2xl border border-amberSoft-200/90 shadow-xs p-4 focus-within:border-amberSoft-500 transition">
-                                    <textarea id="input-letter" class="w-full flex-1 min-h-[205px] resize-none bg-transparent text-[15px] text-slate-800 leading-7 font-body focus:outline-none placeholder:text-slate-400/90" placeholder="ตัวอย่าง: ไม่จำเป็นต้องแก้ทุกปัญหาให้เสร็จในวันนี้ แค่หายใจเข้าลึกๆ แล้วค่อยๆ ก้าวไปทีละนิด เธอเคยผ่านช่วงที่ยากกว่านี้มาได้แล้ว ครั้งนี้ก็เหมือนกัน เราภูมิใจในตัวเธอเสมอนะ 💛"></textarea>
-                                    <div class="pt-2 border-t border-slate-100 flex items-center justify-between text-[11px] text-slate-400">
-                                        <span>จาก: ตัวฉันในวันที่ดี</span>
-                                        <button type="button" onclick="clearLetterBox()" class="hover:text-slate-600 cursor-pointer">ล้างข้อความ</button>
-                                    </div>
-                                </div>
-                            </div>
-
-                            <!-- STEP 2: Coping Tools Chips & Trusted Contact (Empty Inputs) -->
-                            <div id="letter-step-2" class="hidden flex-1 flex flex-col space-y-4">
-                                <div>
-                                    <h3 class="text-base font-bold text-slate-800">ตัวช่วย & คนที่ไว้ใจ 🧭</h3>
-                                    <p class="text-xs text-slate-500 mt-0.5">เลือกวิธีฮีลใจและระบุคนที่ติดต่อได้เมื่อต้องการ</p>
-                                </div>
-
-                                <!-- Tap-to-Select Coping Chips -->
-                                <div class="space-y-2">
-                                    <div id="coping-chips-grid" class="grid grid-cols-2 gap-2">
-                                        <!-- Rendered dynamically by JS -->
-                                    </div>
-                                    <div class="flex gap-2 pt-1">
-                                        <input id="custom-coping-input" type="text" class="flex-1 rounded-xl bg-white border border-slate-200 px-3 py-2 text-xs text-slate-800 focus:outline-none focus:border-sage-500 placeholder:text-slate-400" placeholder="เพิ่มวิธีฮีลใจของคุณเอง...">
-                                        <button type="button" onclick="addCustomCopingChip()" class="px-3.5 py-2 rounded-xl bg-sage-100 hover:bg-sage-200 text-sage-800 text-xs font-bold transition cursor-pointer">
-                                            เพิ่ม
-                                        </button>
-                                    </div>
-                                </div>
-
-                                <!-- Clean 2-Field Trusted Contact Card (Starts Empty with Placeholder) -->
-                                <div class="bg-white rounded-2xl border border-coralSoft-100 p-4 shadow-2xs space-y-3">
-                                    <div class="flex items-center justify-between">
-                                        <div class="flex items-center gap-1.5 text-xs font-bold text-coralSoft-600">
-                                            <i data-lucide="heart" class="w-3.5 h-3.5"></i>
-                                            <span>คนที่ไว้ใจ (โทรหาเมื่อไม่ไหว)</span>
-                                        </div>
-                                        <button type="button" onclick="fillContactExample()" class="text-[11px] font-semibold text-coralSoft-600 hover:underline cursor-pointer">
-                                            ใส่ตัวอย่าง
-                                        </button>
-                                    </div>
-                                    <div class="grid grid-cols-2 gap-2.5">
-                                        <div>
-                                            <label class="block text-[11px] text-slate-400 mb-1">ชื่อ / ความสัมพันธ์</label>
-                                            <input id="input-contact-name" type="text" class="w-full rounded-xl bg-slate-50 border border-slate-200 px-3 py-2 text-xs font-medium text-slate-800 focus:outline-none focus:bg-white focus:border-coralSoft-500 placeholder:text-slate-400" placeholder="เช่น พี่สาว / เพื่อนสนิท">
-                                        </div>
-                                        <div>
-                                            <label class="block text-[11px] text-slate-400 mb-1">เบอร์โทรศัพท์</label>
-                                            <input id="input-contact-phone" type="tel" class="w-full rounded-xl bg-slate-50 border border-slate-200 px-3 py-2 text-xs font-medium text-slate-800 focus:outline-none focus:bg-white focus:border-coralSoft-500 placeholder:text-slate-400" placeholder="เช่น 081-234-5678">
-                                        </div>
-                                    </div>
-                                </div>
-                            </div>
-
-                        </div>
-
-                        <!-- ===================================================== -->
-                        <!-- LIFF BODY 2: POCKET WELLNESS MAP (View & Empty Editor) -->
-                        <!-- ===================================================== -->
-                        <div id="liff-body-card" class="hidden flex-1 overflow-y-auto line-scroll px-5 py-3.5 flex flex-col space-y-3">
-                            
-                            <!-- Sub-pill switcher: View Visual Card vs Edit 4 Boxes -->
-                            <div class="flex items-center justify-between bg-slate-100 p-1 rounded-xl shrink-0">
-                                <button id="card-subtab-view" onclick="switchCardSubTab('view')" class="flex-1 py-1.5 rounded-lg text-xs font-bold bg-white text-sage-800 shadow-2xs transition cursor-pointer">
-                                    🪪 ดูการ์ดของฉัน
-                                </button>
-                                <button id="card-subtab-edit" onclick="switchCardSubTab('edit')" class="flex-1 py-1.5 rounded-lg text-xs font-semibold text-slate-600 hover:text-slate-800 transition cursor-pointer">
-                                    ✏️ แก้ไขการ์ด 4 ช่อง
-                                </button>
-                            </div>
-
-                            <!-- SUB-VIEW A: Visual 4-Quadrant Pocket Card Preview -->
-                            <div id="card-view-panel" class="space-y-2.5 flex-1">
-                                <div class="bg-white rounded-2xl border-2 border-sage-200 shadow-sm overflow-hidden">
-                                    <div class="bg-gradient-to-r from-sage-600 to-sage-700 px-3.5 py-2 text-white flex items-center justify-between">
-                                        <span class="text-xs font-bold font-en">POCKET WELLNESS MAP</span>
-                                        <span class="text-[10px] bg-white/20 px-2 py-0.5 rounded-full">4 ส่วนดูแลใจ</span>
-                                    </div>
-                                    <div class="grid grid-cols-2 divide-x divide-y divide-slate-100">
-                                        <div class="p-3 bg-sage-50/40">
-                                            <div class="text-[10px] font-bold text-sage-700">1. สภาพปกติ (Baseline)</div>
-                                            <p id="card-display-baseline" class="text-[11px] text-slate-700 mt-1 leading-relaxed"></p>
-                                        </div>
-                                        <div class="p-3 bg-amberSoft-50/40">
-                                            <div class="text-[10px] font-bold text-amberSoft-600">2. สัญญาณเตือน</div>
-                                            <p id="card-display-warning" class="text-[11px] text-slate-700 mt-1 leading-relaxed"></p>
-                                        </div>
-                                        <div class="p-3 bg-sky-50/40">
-                                            <div class="text-[10px] font-bold text-sky-700">3. วิธีรับมือที่ได้ผล</div>
-                                            <p id="card-display-coping" class="text-[11px] text-slate-700 mt-1 leading-relaxed"></p>
-                                        </div>
-                                        <div class="p-3 bg-coralSoft-50/40">
-                                            <div class="text-[10px] font-bold text-coralSoft-600">4. คนที่ติดต่อได้</div>
-                                            <p id="card-display-contacts" class="text-[11px] text-slate-700 mt-1 leading-relaxed"></p>
-                                        </div>
-                                    </div>
-                                </div>
-
-                                <!-- Emergency Hotline Quick Call -->
-                                <a href="tel:1323" onclick="showToast('จำลองการโทรสายด่วนสุขภาพจิต 1323')" class="w-full py-2.5 bg-coralSoft-500 hover:bg-coralSoft-600 text-white rounded-xl text-xs font-bold flex items-center justify-center gap-1.5 shadow-xs transition">
-                                    <i data-lucide="phone-call" class="w-3.5 h-3.5"></i>
-                                    <span>สายด่วนสุขภาพจิต 1323 (โทรฟรี 24 ชม.)</span>
-                                </a>
-                            </div>
-
-                            <!-- SUB-VIEW B: 4-Quadrant Editor (All Inputs Start EMPTY with Placeholders) -->
-                            <div id="card-edit-panel" class="hidden space-y-2.5 flex-1">
-                                <div class="flex items-center justify-between">
-                                    <span class="text-[11px] text-slate-500">แตะแต่ละช่องเพื่อพิมพ์ใหม่ได้ทันที</span>
-                                    <button type="button" onclick="fillAllCardExamples()" class="px-2.5 py-1 rounded-lg bg-sage-100 hover:bg-sage-200 text-sage-800 text-[11px] font-bold flex items-center gap-1 transition cursor-pointer">
-                                        <i data-lucide="sparkles" class="w-3 h-3"></i>
-                                        <span>ใส่ข้อความตัวอย่างทั้งหมด</span>
-                                    </button>
-                                </div>
-
-                                <div class="p-3 rounded-2xl bg-white border border-sage-200 shadow-2xs">
-                                    <label class="block text-xs font-bold text-sage-700">1. สภาพจิตใจปกติ (Baseline)</label>
-                                    <textarea id="input-baseline" rows="2" class="w-full mt-1.5 text-xs text-slate-800 bg-sage-50/40 focus:bg-white rounded-xl p-2.5 border border-sage-100 focus:border-sage-500 focus:outline-none resize-none placeholder:text-slate-400" placeholder="ตัวอย่าง: นอนหลับ 7-8 ชม. คุยเล่นกับเพื่อนได้ปกติ มีสมาธิทำงาน"></textarea>
-                                </div>
-
-                                <div class="p-3 rounded-2xl bg-white border border-amberSoft-200 shadow-2xs">
-                                    <label class="block text-xs font-bold text-amberSoft-600">2. สัญญาณเตือนเมื่อเริ่มไม่ดี</label>
-                                    <textarea id="input-warning" rows="2" class="w-full mt-1.5 text-xs text-slate-800 bg-amberSoft-50/40 focus:bg-white rounded-xl p-2.5 border border-amberSoft-100 focus:border-amberSoft-500 focus:outline-none resize-none placeholder:text-slate-400" placeholder="ตัวอย่าง: เริ่มนอนดึก เก็บตัวไม่อยากตอบแชท หงุดหงิดง่าย"></textarea>
-                                </div>
-
-                                <div class="p-3 rounded-2xl bg-white border border-sky-200 shadow-2xs">
-                                    <label class="block text-xs font-bold text-sky-700">3. วิธีรับมือที่เคยได้ผล</label>
-                                    <textarea id="input-card-coping" rows="2" class="w-full mt-1.5 text-xs text-slate-800 bg-sky-50/40 focus:bg-white rounded-xl p-2.5 border border-sky-100 focus:border-sky-500 focus:outline-none resize-none placeholder:text-slate-400" placeholder="ตัวอย่าง: ฟังเพลงสบายๆ เดินออกไปรับลม หยุดเล่นโซเชียลพักหนึ่ง"></textarea>
-                                </div>
-
-                                <div class="p-3 rounded-2xl bg-white border border-coralSoft-200 shadow-2xs">
-                                    <label class="block text-xs font-bold text-coralSoft-600">4. คนที่ติดต่อขอความช่วยเหลือได้</label>
-                                    <textarea id="input-card-contacts" rows="2" class="w-full mt-1.5 text-xs text-slate-800 bg-coralSoft-50/40 focus:bg-white rounded-xl p-2.5 border border-coralSoft-100 focus:border-coralSoft-500 focus:outline-none resize-none placeholder:text-slate-400" placeholder="ตัวอย่าง: แม่ (081-xxx-xxxx), เพื่อนสนิทมิ้นท์, สายด่วนสุขภาพจิต 1323"></textarea>
-                                </div>
-                            </div>
-                        </div>
-
-                        <!-- LIFF Sticky Footer Action (Adapts cleanly to Step 1, Step 2, or Card Tab) -->
-                        <div class="px-5 py-3.5 bg-white border-t border-slate-100 shrink-0">
-                            <!-- Footer for Step 1 -->
-                            <div id="footer-step-1">
-                                <button type="button" onclick="goToLetterStep(2)" class="w-full py-3 bg-amberSoft-500 hover:bg-amberSoft-600 text-white rounded-2xl text-xs font-bold shadow-sm flex items-center justify-center gap-1.5 transition cursor-pointer">
-                                    <span>ถัดไป: เลือกตัวช่วย & คนที่ไว้ใจ</span>
-                                    <i data-lucide="arrow-right" class="w-4 h-4"></i>
-                                </button>
-                            </div>
-
-                            <!-- Footer for Step 2 -->
-                            <div id="footer-step-2" class="hidden flex gap-2.5">
-                                <button type="button" onclick="goToLetterStep(1)" class="px-4 py-3 bg-slate-100 hover:bg-slate-200 text-slate-700 rounded-2xl text-xs font-bold transition cursor-pointer">
-                                    ← ย้อนกลับ
-                                </button>
-                                <button type="button" onclick="saveLetterAndSendFlex()" class="flex-1 py-3 bg-line-green hover:bg-[#05b34c] text-white rounded-2xl text-xs font-bold shadow-md flex items-center justify-center gap-1.5 transition cursor-pointer">
-                                    <i data-lucide="lock" class="w-3.5 h-3.5"></i>
-                                    <span>บันทึกและปิดผนึกจดหมาย</span>
-                                </button>
-                            </div>
-
-                            <!-- Footer for Pocket Card Tab -->
-                            <div id="footer-card-tab" class="hidden">
-                                <button type="button" onclick="saveCardAndClose()" class="w-full py-3 bg-sage-600 hover:bg-sage-700 text-white rounded-2xl text-xs font-bold shadow-sm flex items-center justify-center gap-1.5 transition cursor-pointer">
-                                    <i data-lucide="check" class="w-4 h-4"></i>
-                                    <span>บันทึกข้อมูลการ์ดดูแลใจ</span>
-                                </button>
-                            </div>
-                        </div>
-
-                    </div>
-                    <!-- END OF LIFF DRAWER -->
-
+                    <button type="button" onclick="addTrustedContact()" class="w-full py-2 rounded-xl bg-coralSoft-50 hover:bg-coralSoft-100 border border-coralSoft-200 text-coralSoft-600 text-xs font-bold flex items-center justify-center gap-1.5 transition cursor-pointer">
+                        <i data-lucide="user-plus" class="w-3.5 h-3.5"></i>
+                        <span>เพิ่มรายชื่อคนที่ไว้ใจ</span>
+                    </button>
                 </div>
+                <div id="trusted-contacts-manage-list" class="space-y-1.5"></div>
             </div>
+
+            <button type="button" onclick="saveLetter()" class="w-full py-3 bg-sage-600 hover:bg-sage-700 text-white rounded-2xl text-xs font-bold shadow-sm flex items-center justify-center gap-1.5 transition cursor-pointer">
+                    <i data-lucide="bookmark-check" class="w-4 h-4"></i>
+                    <span>บันทึกจดหมายและแผนรับมือ</span>
+                </button>
+            </section>
+
         </main>
+
+        <!-- ===================================================== -->
+        <!-- TAB 2: POCKET WELLNESS MAP (4 QUADRANTS)              -->
+        <!-- ===================================================== -->
+        <main id="view-card" class="hidden flex-1 px-5 py-5 space-y-5">
+
+            <div>
+                <h2 class="text-base font-bold text-slate-800">Pocket Wellness Map</h2>
+                <p class="text-xs text-slate-500">แผนดูแลใจ 4 ส่วนที่เข้าถึงได้ทุกเวลา</p>
+            </div>
+
+            <!-- 4-Quadrant Visual Card -->
+            <div class="bg-white rounded-3xl border-2 border-sage-200 shadow-sm overflow-hidden">
+                <div class="bg-sage-600 px-4 py-2.5 text-white flex items-center justify-between">
+                    <span class="text-xs font-bold font-en">MY WELLNESS CARD</span>
+                    <span class="text-[10px] bg-white/20 px-2 py-0.5 rounded-full">4 ส่วนหลัก</span>
+                </div>
+                <div class="grid grid-cols-1 sm:grid-cols-2 divide-y sm:divide-y-0 sm:grid-rows-2">
+                    <div class="p-3.5 bg-sage-50/50 border-b sm:border-r border-slate-100">
+                        <div class="text-[11px] font-bold text-sage-700">1. สภาพจิตใจปกติ</div>
+                        <p id="view-baseline" class="text-xs text-slate-700 mt-1 leading-relaxed"></p>
+                    </div>
+                    <div class="p-3.5 bg-amberSoft-50/50 border-b border-slate-100">
+                        <div class="text-[11px] font-bold text-amberSoft-600">2. สัญญาณเตือนเมื่อเริ่มไม่ดี</div>
+                        <p id="view-warning" class="text-xs text-slate-700 mt-1 leading-relaxed"></p>
+                    </div>
+                    <div class="p-3.5 bg-sky-50/50 sm:border-r border-slate-100">
+                        <div class="text-[11px] font-bold text-sky-700">3. วิธีรับมือที่เคยได้ผล</div>
+                        <p id="view-coping" class="text-xs text-slate-700 mt-1 leading-relaxed"></p>
+                    </div>
+                    <div class="p-3.5 bg-coralSoft-50/50">
+                        <div class="text-[11px] font-bold text-coralSoft-600">4. คนที่ติดต่อขอความช่วยเหลือได้</div>
+                        <p id="view-contacts" class="text-xs text-slate-700 mt-1 leading-relaxed"></p>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Edit 4 Quadrants (Inputs Start EMPTY with Placeholders) -->
+            <div class="bg-white rounded-3xl border border-slate-200/80 p-4 space-y-3 shadow-2xs">
+                <h3 class="text-xs font-bold text-slate-700">กรอกหรือแก้ไขข้อมูลทั้ง 4 ส่วน</h3>
+
+                <div>
+                    <label class="block text-[11px] font-bold text-sage-700 mb-1">1. สภาพจิตใจปกติ</label>
+                    <textarea id="input-baseline" rows="2" class="w-full rounded-xl bg-slate-50 border border-slate-200 p-2.5 text-xs text-slate-800 focus:outline-none focus:bg-white focus:border-sage-500 placeholder:text-slate-400" placeholder="เช่น นอนหลับปกติ พูดคุยกับเพื่อนได้ มีสมาธิ"></textarea>
+                </div>
+
+                <div>
+                    <label class="block text-[11px] font-bold text-amberSoft-600 mb-1">2. สัญญาณเตือนเมื่อเริ่มไม่ดี</label>
+                    <textarea id="input-warning" rows="2" class="w-full rounded-xl bg-slate-50 border border-slate-200 p-2.5 text-xs text-slate-800 focus:outline-none focus:bg-white focus:border-amberSoft-500 placeholder:text-slate-400" placeholder="เช่น เริ่มนอนดึก เก็บตัว ไม่อยากตอบข้อความ"></textarea>
+                </div>
+
+                <div>
+                    <label class="block text-[11px] font-bold text-sky-700 mb-1">3. วิธีรับมือที่เคยได้ผล</label>
+                    <textarea id="input-coping" rows="2" class="w-full rounded-xl bg-slate-50 border border-slate-200 p-2.5 text-xs text-slate-800 focus:outline-none focus:bg-white focus:border-sky-500 placeholder:text-slate-400" placeholder="เช่น ฟังเพลงที่ชอบ เดินรับลม พักสายตา"></textarea>
+                </div>
+
+                <div>
+                    <label class="block text-[11px] font-bold text-coralSoft-600 mb-1">4. คนที่ติดต่อขอความช่วยเหลือได้</label>
+                    <textarea id="input-contacts" rows="2" class="w-full rounded-xl bg-slate-50 border border-slate-200 p-2.5 text-xs text-slate-800 focus:outline-none focus:bg-white focus:border-coralSoft-500 placeholder:text-slate-400" placeholder="ระบุชื่อและเบอร์โทรคนที่ไว้ใจ หรือสายด่วน 1323"></textarea>
+                </div>
+
+                <button type="button" onclick="saveCard()" class="w-full py-3 bg-sage-600 hover:bg-sage-700 text-white rounded-2xl text-xs font-bold shadow-sm transition cursor-pointer">
+                    บันทึกการ์ดดูแลใจ
+                </button>
+            </div>
+
+        </main>
+
+        <!-- ===================================================== -->
+        <!-- TAB 3: SUPPORT & CRISIS CONTACTS                      -->
+        <!-- ===================================================== -->
+        <main id="view-support" class="hidden flex-1 px-5 py-5 space-y-4">
+
+            <div class="bg-coralSoft-50 border border-coralSoft-100 rounded-3xl p-4 space-y-2">
+                <h2 class="text-sm font-bold text-coralSoft-600 flex items-center gap-1.5">
+                    <i data-lucide="shield-alert" class="w-4 h-4"></i>
+                    <span>เมื่อรู้สึกไม่ไหวหรือต้องการคนรับฟัง</span>
+                </h2>
+                <p class="text-xs text-slate-700 leading-relaxed">
+                    RE-MIND เป็นเครื่องมือช่วยเตือนความจำและวางแผนดูแลตัวเอง ไม่ใช่เครื่องมือวินิจฉัยหรือทดแทนผู้เชี่ยวชาญ หากอยู่ในภาวะวิกฤต สามารถติดต่อบุคคลใกล้ชิดหรือสายด่วนได้ทันทีครับ
+                </p>
+            </div>
+
+            <!-- Trusted Contact Card -->
+            <div id="support-trusted-box" class="bg-white rounded-3xl border border-slate-200/80 p-4 shadow-2xs space-y-3">
+                <div class="flex items-center justify-between">
+                    <div>
+                        <span class="text-[11px] font-bold text-sage-700">คนที่ไว้ใจของคุณ</span>
+                        <div id="support-contact-subtitle" class="text-xs text-slate-500 mt-0.5">รายชื่อบุคคลใกล้ชิดที่คุณเพิ่มไว้</div>
+                    </div>
+                    <button type="button" id="support-edit-contacts-btn" onclick="toggleSupportEditContacts()" class="px-3 py-1.5 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 text-[11px] font-bold flex items-center gap-1 transition cursor-pointer">
+                        <i data-lucide="pencil" class="w-3.5 h-3.5"></i>
+                        <span id="support-edit-btn-label">แก้ไข</span>
+                    </button>
+                </div>
+                <div id="support-add-contact-panel" class="hidden space-y-2 p-3 rounded-2xl bg-slate-50/90 border border-slate-200/80">
+                    <div class="grid grid-cols-2 gap-2">
+                        <input id="support-contact-name-input" type="text" class="rounded-xl bg-white border border-slate-200 px-3 py-2 text-xs text-slate-800 focus:outline-none focus:border-sage-500 placeholder:text-slate-400" placeholder="เช่น พ่อ / แม่ / เพื่อน">
+                        <input id="support-contact-phone-input" type="tel" class="rounded-xl bg-white border border-slate-200 px-3 py-2 text-xs text-slate-800 focus:outline-none focus:border-sage-500 placeholder:text-slate-400" placeholder="เบอร์โทรศัพท์จริง">
+                    </div>
+                    <button type="button" onclick="addTrustedContactFromSupport()" class="w-full py-2 rounded-xl bg-sage-600 hover:bg-sage-700 text-white text-xs font-bold flex items-center justify-center gap-1.5 transition cursor-pointer">
+                        <i data-lucide="user-plus" class="w-3.5 h-3.5"></i>
+                        <span>เพิ่มรายชื่อในหน้าขอความช่วยเหลือ</span>
+                    </button>
+                </div>
+                <div id="support-trusted-contacts-list" class="space-y-2"></div>
+            </div>
+
+            <!-- Thailand Mental Health Hotline 1323 -->
+            <div class="bg-white rounded-3xl border border-coralSoft-100 p-4 shadow-2xs flex items-center justify-between">
+                <div>
+                    <span class="text-[11px] font-bold text-coralSoft-600">สายด่วนสุขภาพจิต</span>
+                    <div class="text-sm font-bold text-slate-800 mt-0.5 font-en">1323</div>
+                    <div class="text-xs text-slate-500">ให้บริการปรึกษาฟรี 24 ชั่วโมง</div>
+                </div>
+                <a href="tel:1323" onclick="showToast('กำลังโทรสายด่วนสุขภาพจิต 1323')" class="px-4 py-2.5 rounded-2xl bg-coralSoft-500 hover:bg-coralSoft-600 text-white text-xs font-bold flex items-center gap-1.5 shadow-xs transition">
+                    <i data-lucide="phone" class="w-4 h-4"></i>
+                    <span>โทร 1323</span>
+                </a>
+            </div>
+
+        </main>
+
+        <!-- ===================================================== -->
+        <!-- BOTTOM NAVIGATION BAR                                 -->
+        <!-- ===================================================== -->
+        <nav class="fixed bottom-0 left-1/2 -translate-x-1/2 w-full max-w-md bg-white/95 backdrop-blur-md border-t border-slate-200 px-2 py-2 flex items-center justify-around z-20">
+            <button type="button" onclick="switchTab('checkin')" id="nav-checkin" class="flex-1 py-1.5 rounded-2xl flex flex-col items-center gap-1 text-sage-700 bg-sage-50 font-bold text-[11px] transition cursor-pointer">
+                <i data-lucide="heart-pulse" class="w-5 h-5"></i>
+                <span>เช็กอิน</span>
+            </button>
+            <button type="button" onclick="switchTab('letter')" id="nav-letter" class="flex-1 py-1.5 rounded-2xl flex flex-col items-center gap-1 text-slate-500 hover:text-slate-800 font-medium text-[11px] transition cursor-pointer">
+                <i data-lucide="mail-heart" class="w-5 h-5"></i>
+                <span>จดหมาย</span>
+            </button>
+            <button type="button" onclick="switchTab('card')" id="nav-card" class="flex-1 py-1.5 rounded-2xl flex flex-col items-center gap-1 text-slate-500 hover:text-slate-800 font-medium text-[11px] transition cursor-pointer">
+                <i data-lucide="compass" class="w-5 h-5"></i>
+                <span>การ์ด 4 ส่วน</span>
+            </button>
+            <button type="button" onclick="switchTab('support')" id="nav-support" class="flex-1 py-1.5 rounded-2xl flex flex-col items-center gap-1 text-slate-500 hover:text-slate-800 font-medium text-[11px] transition cursor-pointer">
+                <i data-lucide="phone-forwarded" class="w-5 h-5"></i>
+                <span>ขอความช่วยเหลือ</span>
+            </button>
+        </nav>
+
+        <!-- ===================================================== -->
+        <!-- POP-UP MENU SHEET                                     -->
+        <!-- ===================================================== -->
+        <div id="popup-menu" class="sheet-backdrop sheet-closed fixed inset-0 z-40 hidden flex items-end justify-center bg-slate-950/40 backdrop-blur-[2px]" onclick="closePopupMenu()">
+            <div class="sheet-panel w-full max-w-md bg-white rounded-t-3xl p-5 space-y-3 shadow-2xl" onclick="event.stopPropagation()">
+                <div class="w-10 h-1 bg-slate-200 rounded-full mx-auto mb-1"></div>
+                <div class="flex items-center justify-between">
+                    <h3 class="text-sm font-bold text-slate-800">เมนูทางลัด RE-MIND</h3>
+                    <button type="button" onclick="closePopupMenu()" class="w-7 h-7 rounded-full bg-slate-100 flex items-center justify-center text-slate-500 cursor-pointer">
+                        <i data-lucide="x" class="w-4 h-4"></i>
+                    </button>
+                </div>
+
+                <button type="button" onclick="closePopupMenu(); switchTab('checkin');" class="w-full p-3.5 rounded-2xl bg-emerald-50 hover:bg-emerald-100 border border-emerald-200 text-left flex items-center justify-between transition cursor-pointer">
+                    <div class="flex items-center gap-2.5">
+                        <span class="w-8 h-8 rounded-xl bg-emerald-600 text-white flex items-center justify-center">
+                            <i data-lucide="heart-pulse" class="w-4 h-4"></i>
+                        </span>
+                        <div>
+                            <div class="text-xs font-bold text-slate-800">เช็กอินอารมณ์ประจำสัปดาห์</div>
+                            <div class="text-[11px] text-slate-500">เลือกความรู้สึกวันนี้เพื่อรับแผนดูแลใจ</div>
+                        </div>
+                    </div>
+                    <i data-lucide="chevron-right" class="w-4 h-4 text-slate-400"></i>
+                </button>
+
+                <button type="button" onclick="closePopupMenu(); openRecallModal();" class="w-full p-3.5 rounded-2xl bg-amberSoft-50 hover:bg-amberSoft-100 border border-amberSoft-200 text-left flex items-center justify-between transition cursor-pointer">
+                    <div class="flex items-center gap-2.5">
+                        <span class="w-8 h-8 rounded-xl bg-amberSoft-500 text-white flex items-center justify-center">
+                            <i data-lucide="sparkles" class="w-4 h-4"></i>
+                        </span>
+                        <div>
+                            <div class="text-xs font-bold text-slate-800">เปิดอ่านจดหมายในวันที่รู้สึกแย่</div>
+                            <div class="text-[11px] text-slate-500">ดูจดหมายและวิธีรับมือที่เตรียมไว้</div>
+                        </div>
+                    </div>
+                    <i data-lucide="chevron-right" class="w-4 h-4 text-slate-400"></i>
+                </button>
+
+                <button type="button" onclick="closePopupMenu(); switchTab('card');" class="w-full p-3.5 rounded-2xl bg-sage-50 hover:bg-sage-100 border border-sage-200 text-left flex items-center justify-between transition cursor-pointer">
+                    <div class="flex items-center gap-2.5">
+                        <span class="w-8 h-8 rounded-xl bg-sage-600 text-white flex items-center justify-center">
+                            <i data-lucide="compass" class="w-4 h-4"></i>
+                        </span>
+                        <div>
+                            <div class="text-xs font-bold text-slate-800">ดู / แก้ไข Pocket Wellness Map</div>
+                            <div class="text-[11px] text-slate-500">การ์ดดูแลใจทั้ง 4 ส่วน</div>
+                        </div>
+                    </div>
+                    <i data-lucide="chevron-right" class="w-4 h-4 text-slate-400"></i>
+                </button>
+
+                <button type="button" onclick="closePopupMenu(); switchTab('support');" class="w-full p-3.5 rounded-2xl bg-coralSoft-50 hover:bg-coralSoft-100 border border-coralSoft-100 text-left flex items-center justify-between transition cursor-pointer">
+                    <div class="flex items-center gap-2.5">
+                        <span class="w-8 h-8 rounded-xl bg-coralSoft-500 text-white flex items-center justify-center">
+                            <i data-lucide="phone-call" class="w-4 h-4"></i>
+                        </span>
+                        <div>
+                            <div class="text-xs font-bold text-slate-800">ติดต่อคนที่ไว้ใจ / สายด่วน 1323</div>
+                            <div class="text-[11px] text-slate-500">ส่งต่อความช่วยเหลือเมื่อไม่ไหว</div>
+                        </div>
+                    </div>
+                    <i data-lucide="chevron-right" class="w-4 h-4 text-slate-400"></i>
+                </button>
+            </div>
+        </div>
+
+        <!-- ===================================================== -->
+        <!-- RECALL MODAL (Reading Letter on a Hard Day)           -->
+        <!-- ===================================================== -->
+        <div id="recall-modal" class="fixed inset-0 z-50 hidden items-center justify-center p-4 bg-slate-950/50 backdrop-blur-xs" onclick="closeRecallModal()">
+            <div class="w-full max-w-sm bg-[#FDFBF7] rounded-3xl p-5 shadow-2xl border border-amberSoft-200 space-y-4" onclick="event.stopPropagation()">
+                <div class="flex items-center justify-between">
+                    <span class="text-xs font-bold text-amberSoft-600 font-en">LETTER FROM GOOD-DAY ME</span>
+                    <button type="button" onclick="closeRecallModal()" class="w-7 h-7 rounded-full bg-slate-100 flex items-center justify-center text-slate-600 cursor-pointer">
+                        <i data-lucide="x" class="w-4 h-4"></i>
+                    </button>
+                </div>
+
+                <div id="recall-letter-body" class="bg-white rounded-2xl p-4 border border-amberSoft-200 text-[15px] text-slate-800 leading-7 whitespace-pre-line font-body"></div>
+
+                <div class="bg-sky-50 rounded-2xl p-3 border border-sky-200">
+                    <div class="text-[11px] font-bold text-sky-900 mb-1.5">วิธีรับมือที่คุณเลือกไว้:</div>
+                    <div id="recall-coping-list" class="flex flex-wrap gap-1.5"></div>
+                </div>
+
+                <div class="flex gap-2">
+                    <button type="button" onclick="closeRecallModal(); switchTab('support');" class="flex-1 py-2.5 rounded-2xl bg-coralSoft-500 hover:bg-coralSoft-600 text-white text-xs font-bold transition cursor-pointer">
+                        ต้องการคนช่วย / 1323
+                    </button>
+                    <button type="button" onclick="closeRecallModal()" class="flex-1 py-2.5 rounded-2xl bg-sage-600 hover:bg-sage-700 text-white text-xs font-bold transition cursor-pointer">
+                        รับทราบและพักใจ
+                    </button>
+                </div>
+            </div>
+        </div>
 
     </div>
 
-    <!-- Application Script -->
     <script>
-        // ==========================================
-        // 1. STATE & WARM, CONCISE THAI EXAMPLES
-        // ==========================================
-        const DEFAULT_LETTER_EXAMPLE = "ไม่จำเป็นต้องแก้ทุกปัญหาให้เสร็จในวันนี้ แค่หายใจเข้าลึกๆ แล้วค่อยๆ ก้าวไปทีละนิด เธอเคยผ่านช่วงที่ยากกว่านี้มาได้แล้ว ครั้งนี้ก็เหมือนกัน เราภูมิใจในตัวเธอเสมอนะ 💛";
-
-        const CARD_EXAMPLES = {
-            baseline: "นอนหลับ 7-8 ชม. คุยเล่นกับเพื่อนได้ปกติ มีสมาธิทำงาน",
-            warning: "เริ่มนอนดึก เก็บตัวไม่อยากตอบแชท หงุดหงิดง่าย",
-            coping: "ฟังเพลงสบายๆ เดินออกไปรับลม หยุดเล่นโซเชียลพักหนึ่ง",
-            contacts: "แม่ (081-234-5678), เพื่อนสนิทมิ้นท์, สายด่วนสุขภาพจิต 1323"
-        };
-
-        const availableCopingOptions = [
-            { id: "music", label: "🎧 ฟังเพลงโปรด", selected: true },
-            { id: "walk", label: "🚶 เดินรับลม 10 นาที", selected: true },
-            { id: "breathe", label: "🌬️ หายใจลึกๆ 4-7-8", selected: true },
-            { id: "water", label: "💧 ดื่มน้ำเย็นช้าๆ", selected: false },
-            { id: "journal", label: "📓 เขียนระบายลงสมุด", selected: false },
-            { id: "nap", label: "🛌 นอนพักสายตา 20 นาที", selected: false }
+        const copingOptions = [
+            { label: "🎧 ฟังเพลงโปรด", selected: false },
+            { label: "🚶 เดินรับลม 10 นาที", selected: false },
+            { label: "🌬️ หายใจลึกๆ 4-7-8", selected: false },
+            { label: "💧 ดื่มน้ำเย็นช้าๆ", selected: false }
         ];
 
-        // Pre-populated saved state for check-in demo (while input boxes start EMPTY!)
-        const userData = {
-            letter: DEFAULT_LETTER_EXAMPLE,
-            baseline: CARD_EXAMPLES.baseline,
-            warning: CARD_EXAMPLES.warning,
-            cardCoping: CARD_EXAMPLES.coping,
-            cardContacts: CARD_EXAMPLES.contacts,
-            contactName: "แม่",
-            contactPhone: "081-234-5678"
+        // Start completely empty with zero fake numbers or mock contact data
+        const state = {
+            letter: "",
+            contactName: "",
+            contactPhone: "",
+            trustedContacts: [],
+            isEditingContacts: false,
+            editingContactId: null,
+            baseline: "",
+            warning: "",
+            coping: "",
+            contacts: "",
+            weeklyLogs: [],
+            nextWeekPlan: ""
         };
 
-        let isRichMenuOpen = true;
-        let currentLetterStep = 1;
+        const STORAGE_KEY = "remind_longterm_storage_v1";
 
-        // ==========================================
-        // 2. INITIALIZATION
-        // ==========================================
         window.onload = function () {
             lucide.createIcons();
-            clearAllEditorInputs();
+            loadFromStorage();
             renderCopingChips();
-            updateCardPreviewTexts();
-            resetChat();
+            renderTrustedContactsUI();
+            refreshUI();
         };
 
-        // Keep all form inputs EMPTY on open so user can tap and type immediately without deleting
-        function clearAllEditorInputs() {
-            document.getElementById('input-letter').value = "";
-            document.getElementById('input-contact-name').value = "";
-            document.getElementById('input-contact-phone').value = "";
-            document.getElementById('custom-coping-input').value = "";
-            document.getElementById('input-baseline').value = "";
-            document.getElementById('input-warning').value = "";
-            document.getElementById('input-card-coping').value = "";
-            document.getElementById('input-card-contacts').value = "";
-        }
+        // Load saved letters, card quadrants, trusted contacts, and weekly check-in history from browser storage
+        function loadFromStorage() {
+            try {
+                const raw = localStorage.getItem(STORAGE_KEY);
+                if (!raw) return;
+                const parsed = JSON.parse(raw);
+                if (parsed && typeof parsed === "object") {
+                    state.letter = parsed.letter || "";
+                    state.contactName = parsed.contactName || "";
+                    state.contactPhone = parsed.contactPhone || "";
+                    state.trustedContacts = Array.isArray(parsed.trustedContacts) ? parsed.trustedContacts : [];
 
-        function updateStateFromLetterInputs() {
-            const typedLetter = document.getElementById('input-letter').value.trim();
-            const typedName = document.getElementById('input-contact-name').value.trim();
-            const typedPhone = document.getElementById('input-contact-phone').value.trim();
+                    // Backward compatibility if a single contact existed before trustedContacts array
+                    if (state.trustedContacts.length === 0 && state.contactPhone) {
+                        state.trustedContacts.push({
+                            id: "legacy-" + Date.now(),
+                            name: state.contactName || "คนที่คุณไว้ใจ",
+                            phone: state.contactPhone
+                        });
+                    }
 
-            if (typedLetter) userData.letter = typedLetter;
-            if (typedName) userData.contactName = typedName;
-            if (typedPhone) userData.contactPhone = typedPhone;
-            updateCardPreviewTexts();
-        }
+                    state.baseline = parsed.baseline || "";
+                    state.warning = parsed.warning || "";
+                    state.coping = parsed.coping || "";
+                    state.contacts = parsed.contacts || "";
+                    state.weeklyLogs = Array.isArray(parsed.weeklyLogs) ? parsed.weeklyLogs : [];
+                    state.nextWeekPlan = parsed.nextWeekPlan || "";
 
-        function updateStateFromCardInputs() {
-            const b = document.getElementById('input-baseline').value.trim();
-            const w = document.getElementById('input-warning').value.trim();
-            const c = document.getElementById('input-card-coping').value.trim();
-            const ct = document.getElementById('input-card-contacts').value.trim();
-
-            if (b) userData.baseline = b;
-            if (w) userData.warning = w;
-            if (c) userData.cardCoping = c;
-            if (ct) userData.cardContacts = ct;
-            updateCardPreviewTexts();
-        }
-
-        function getSelectedCopingList() {
-            const selected = availableCopingOptions.filter(c => c.selected).map(c => c.label);
-            return selected.length > 0 ? selected : ["🎧 ฟังเพลงโปรด", "🌬️ หายใจลึกๆ 4-7-8"];
-        }
-
-        function updateCardPreviewTexts() {
-            const bEl = document.getElementById('card-display-baseline');
-            const wEl = document.getElementById('card-display-warning');
-            const cEl = document.getElementById('card-display-coping');
-            const ctEl = document.getElementById('card-display-contacts');
-
-            if (bEl) bEl.innerText = userData.baseline;
-            if (wEl) wEl.innerText = userData.warning;
-            if (cEl) cEl.innerText = userData.cardCoping;
-            if (ctEl) ctEl.innerText = userData.cardContacts;
-        }
-
-        // ==========================================
-        // 3. CLEAN 2-STEP LIFF DRAWER & CHIPS
-        // ==========================================
-        function openLiffDrawer(tab = 'letter') {
-            clearAllEditorInputs();
-            renderCopingChips();
-            updateCardPreviewTexts();
-            switchLiffTab(tab);
-            if (tab === 'letter') goToLetterStep(1);
-            if (tab === 'card') switchCardSubTab('view');
-            const drawer = document.getElementById('liff-drawer');
-            drawer.classList.remove('liff-closed');
-            drawer.classList.add('liff-open');
-            lucide.createIcons();
-        }
-
-        function closeLiffDrawer() {
-            const drawer = document.getElementById('liff-drawer');
-            drawer.classList.remove('liff-open');
-            drawer.classList.add('liff-closed');
-        }
-
-        function switchLiffTab(tab) {
-            const tabLetter = document.getElementById('liff-tab-letter');
-            const tabCard = document.getElementById('liff-tab-card');
-            const bodyLetter = document.getElementById('liff-body-letter');
-            const bodyCard = document.getElementById('liff-body-card');
-            const title = document.getElementById('liff-title');
-
-            if (tab === 'letter') {
-                title.innerText = "จดหมายจากตัวเราในวันที่ดี";
-                tabLetter.className = "flex-1 py-2 rounded-xl text-xs font-bold bg-amberSoft-500 text-white shadow-2xs transition cursor-pointer";
-                tabCard.className = "flex-1 py-2 rounded-xl text-xs font-semibold bg-slate-100 text-slate-600 hover:bg-slate-200/70 transition cursor-pointer";
-                bodyLetter.classList.remove('hidden');
-                bodyCard.classList.add('hidden');
-                goToLetterStep(currentLetterStep);
-            } else {
-                updateCardPreviewTexts();
-                title.innerText = "Pocket Wellness Map";
-                tabCard.className = "flex-1 py-2 rounded-xl text-xs font-bold bg-sage-600 text-white shadow-2xs transition cursor-pointer";
-                tabLetter.className = "flex-1 py-2 rounded-xl text-xs font-semibold bg-slate-100 text-slate-600 hover:bg-slate-200/70 transition cursor-pointer";
-                bodyCard.classList.remove('hidden');
-                bodyLetter.classList.add('hidden');
-                document.getElementById('footer-step-1').classList.add('hidden');
-                document.getElementById('footer-step-2').classList.add('hidden');
-                document.getElementById('footer-card-tab').classList.remove('hidden');
+                    if (Array.isArray(parsed.copingOptions)) {
+                        parsed.copingOptions.forEach(savedOpt => {
+                            if (!savedOpt || !savedOpt.label) return;
+                            const existing = copingOptions.find(opt => opt.label === savedOpt.label);
+                            if (existing) {
+                                existing.selected = Boolean(savedOpt.selected);
+                            } else {
+                                copingOptions.push({
+                                    label: savedOpt.label,
+                                    selected: Boolean(savedOpt.selected)
+                                });
+                            }
+                        });
+                    }
+                }
+            } catch (err) {
+                console.error("Failed to load storage:", err);
             }
         }
 
-        function switchCardSubTab(subtab) {
-            const btnView = document.getElementById('card-subtab-view');
-            const btnEdit = document.getElementById('card-subtab-edit');
-            const panelView = document.getElementById('card-view-panel');
-            const panelEdit = document.getElementById('card-edit-panel');
-
-            if (subtab === 'view') {
-                btnView.className = "flex-1 py-1.5 rounded-lg text-xs font-bold bg-white text-sage-800 shadow-2xs transition cursor-pointer";
-                btnEdit.className = "flex-1 py-1.5 rounded-lg text-xs font-semibold text-slate-600 hover:text-slate-800 transition cursor-pointer";
-                panelView.classList.remove('hidden');
-                panelEdit.classList.add('hidden');
-            } else {
-                btnEdit.className = "flex-1 py-1.5 rounded-lg text-xs font-bold bg-white text-sage-800 shadow-2xs transition cursor-pointer";
-                btnView.className = "flex-1 py-1.5 rounded-lg text-xs font-semibold text-slate-600 hover:text-slate-800 transition cursor-pointer";
-                panelEdit.classList.remove('hidden');
-                panelView.classList.add('hidden');
+        // Save state and coping preferences to browser localStorage
+        function saveToStorage() {
+            try {
+                const payload = {
+                    letter: state.letter,
+                    contactName: state.contactName,
+                    contactPhone: state.contactPhone,
+                    trustedContacts: state.trustedContacts,
+                    baseline: state.baseline,
+                    warning: state.warning,
+                    coping: state.coping,
+                    contacts: state.contacts,
+                    weeklyLogs: state.weeklyLogs,
+                    nextWeekPlan: state.nextWeekPlan,
+                    copingOptions: copingOptions
+                };
+                localStorage.setItem(STORAGE_KEY, JSON.stringify(payload));
+            } catch (err) {
+                console.error("Failed to save storage:", err);
             }
+        }
+
+        // Add one or more trusted contacts (e.g. Dad, Mom, Friends) from Letter tab
+        function addTrustedContact() {
+            const nameInput = document.getElementById("contact-name-input");
+            const phoneInput = document.getElementById("contact-phone-input");
+            const nameVal = nameInput ? nameInput.value.trim() : "";
+            const phoneVal = phoneInput ? phoneInput.value.trim() : "";
+
+            if (!phoneVal) {
+                showToast("กรุณากรอกเบอร์โทรศัพท์ก่อนเพิ่มรายชื่อนะ");
+                return;
+            }
+
+            state.trustedContacts.push({
+                id: "contact-" + Date.now() + "-" + Math.random().toString(36).slice(2, 6),
+                name: nameVal || "คนที่คุณไว้ใจ",
+                phone: phoneVal
+            });
+
+            if (nameInput) nameInput.value = "";
+            if (phoneInput) phoneInput.value = "";
+
+            // Return to clean compact view with "แก้ไข" button and call cards
+            state.isEditingContacts = false;
+            state.editingContactId = null;
+
+            saveToStorage();
+            renderTrustedContactsUI();
+            refreshUI();
+            lucide.createIcons();
+            showToast("เพิ่มรายชื่อเรียบร้อยแล้ว ไปดูหรือแก้ไขได้ที่หน้าขอความช่วยเหลือ");
+        }
+
+        // Add trusted contact directly inside Needed Help (Support tab)
+        function addTrustedContactFromSupport() {
+            const nameInput = document.getElementById("support-contact-name-input");
+            const phoneInput = document.getElementById("support-contact-phone-input");
+            const nameVal = nameInput ? nameInput.value.trim() : "";
+            const phoneVal = phoneInput ? phoneInput.value.trim() : "";
+
+            if (!phoneVal) {
+                showToast("กรุณากรอกเบอร์โทรศัพท์ก่อนเพิ่มรายชื่อนะ");
+                return;
+            }
+
+            state.trustedContacts.push({
+                id: "contact-" + Date.now() + "-" + Math.random().toString(36).slice(2, 6),
+                name: nameVal || "คนที่คุณไว้ใจ",
+                phone: phoneVal
+            });
+
+            if (nameInput) nameInput.value = "";
+            if (phoneInput) phoneInput.value = "";
+
+            // Exit edit mode so the support screen shows the clean "แก้ไข" header and "โทรออก" rows
+            state.isEditingContacts = false;
+            state.editingContactId = null;
+
+            saveToStorage();
+            renderTrustedContactsUI();
+            refreshUI();
+            lucide.createIcons();
+            showToast("เพิ่มรายชื่อคนที่ไว้ใจเรียบร้อยแล้ว");
+        }
+
+        function toggleEditTrustedContacts(forceState) {
+            state.isEditingContacts = typeof forceState === "boolean" ? forceState : !state.isEditingContacts;
+            if (!state.isEditingContacts) {
+                state.editingContactId = null;
+            }
+            renderTrustedContactsUI();
             lucide.createIcons();
         }
 
-        function goToLetterStep(step) {
-            currentLetterStep = step;
-            const s1 = document.getElementById('letter-step-1');
-            const s2 = document.getElementById('letter-step-2');
-            const f1 = document.getElementById('footer-step-1');
-            const f2 = document.getElementById('footer-step-2');
-            const fCard = document.getElementById('footer-card-tab');
-            const dot1 = document.getElementById('step-dot-1');
-            const dot2 = document.getElementById('step-dot-2');
-
-            fCard.classList.add('hidden');
-
-            if (step === 1) {
-                s1.classList.remove('hidden');
-                s2.classList.add('hidden');
-                f1.classList.remove('hidden');
-                f2.classList.add('hidden');
-                dot1.className = "h-1.5 w-8 rounded-full bg-amberSoft-500 transition-all duration-300";
-                dot2.className = "h-1.5 w-8 rounded-full bg-slate-200 transition-all duration-300";
-            } else {
-                s1.classList.add('hidden');
-                s2.classList.remove('hidden');
-                f1.classList.add('hidden');
-                f2.classList.remove('hidden');
-                dot1.className = "h-1.5 w-8 rounded-full bg-amberSoft-200 transition-all duration-300";
-                dot2.className = "h-1.5 w-8 rounded-full bg-amberSoft-500 transition-all duration-300";
+        function toggleSupportEditContacts(forceState) {
+            state.isEditingContacts = typeof forceState === "boolean" ? forceState : !state.isEditingContacts;
+            if (!state.isEditingContacts) {
+                state.editingContactId = null;
             }
+            renderTrustedContactsUI();
             lucide.createIcons();
+        }
+
+        function startEditingSingleContact(contactId) {
+            state.isEditingContacts = true;
+            state.editingContactId = contactId;
+            renderTrustedContactsUI();
+            lucide.createIcons();
+        }
+
+        function saveEditedContact(contactId) {
+            const nameEl = document.getElementById("edit-contact-name-" + contactId);
+            const phoneEl = document.getElementById("edit-contact-phone-" + contactId);
+            const newName = nameEl ? nameEl.value.trim() : "";
+            const newPhone = phoneEl ? phoneEl.value.trim() : "";
+
+            if (!newPhone) {
+                showToast("กรุณากรอกเบอร์โทรศัพท์ด้วยนะ");
+                return;
+            }
+
+            const target = state.trustedContacts.find(c => c.id === contactId);
+            if (target) {
+                target.name = newName || "คนที่คุณไว้ใจ";
+                target.phone = newPhone;
+            }
+
+            state.editingContactId = null;
+            saveToStorage();
+            renderTrustedContactsUI();
+            refreshUI();
+            lucide.createIcons();
+            showToast("อัปเดตข้อมูลเรียบร้อยแล้ว");
+        }
+
+        function openTrustedContactsEditorFromSupport() {
+            toggleSupportEditContacts(true);
+        }
+
+        function removeTrustedContact(contactId) {
+            state.trustedContacts = state.trustedContacts.filter(item => item.id !== contactId);
+            if (state.editingContactId === contactId) {
+                state.editingContactId = null;
+            }
+            saveToStorage();
+            renderTrustedContactsUI();
+            refreshUI();
+            lucide.createIcons();
+            showToast("ลบรายชื่อออกแล้ว");
+        }
+
+        function renderTrustedContactsUI() {
+            const countEl = document.getElementById("saved-contacts-count");
+            if (countEl) countEl.innerText = `${state.trustedContacts.length} คน`;
+
+            const toggleBtn = document.getElementById("toggle-edit-contacts-btn");
+            if (toggleBtn) {
+                toggleBtn.innerText = state.isEditingContacts ? "เสร็จสิ้น" : "แก้ไข";
+            }
+
+            const supportBtnLabel = document.getElementById("support-edit-btn-label");
+            if (supportBtnLabel) {
+                supportBtnLabel.innerText = state.isEditingContacts ? "เสร็จสิ้น" : "แก้ไข";
+            }
+
+            const supportAddPanel = document.getElementById("support-add-contact-panel");
+            if (supportAddPanel) {
+                supportAddPanel.classList.toggle("hidden", !state.isEditingContacts);
+            }
+
+            const formPanel = document.getElementById("trusted-contacts-form-panel");
+            if (formPanel) {
+                formPanel.classList.toggle("hidden", !state.isEditingContacts);
+            }
+
+            // Keep the Letter tab compact: do not expand stacked contact rows in #view-letter
+            const manageListEl = document.getElementById("trusted-contacts-manage-list");
+            if (manageListEl) {
+                if (state.trustedContacts.length === 0) {
+                    manageListEl.innerHTML = `<p class="text-[11px] text-slate-400 italic">ยังไม่มีรายชื่อ — กด "แก้ไข" เพื่อเพิ่ม หรือดูรายชื่อทั้งหมดได้ที่ "ขอความช่วยเหลือ"</p>`;
+                } else if (!state.isEditingContacts) {
+                    manageListEl.innerHTML = `
+                        <div class="flex items-center justify-between gap-2 px-3 py-2 rounded-2xl bg-slate-50 border border-slate-200/70 text-xs">
+                            <span class="text-slate-600">บันทึกแล้ว ${state.trustedContacts.length} รายชื่อ</span>
+                            <button type="button" onclick="switchTab('support')" class="text-[11px] font-bold text-sage-700 hover:underline shrink-0 cursor-pointer">
+                                ดูในขอความช่วยเหลือ →
+                            </button>
+                        </div>
+                    `;
+                } else {
+                    manageListEl.innerHTML = `
+                        <div class="flex items-center justify-between gap-2 px-3 py-2 rounded-2xl bg-sage-50/70 border border-sage-200/70 text-xs">
+                            <span class="text-slate-700">กำลังแก้ไข (${state.trustedContacts.length} รายชื่อ) — กด "เสร็จสิ้น" เพื่อพับเก็บ</span>
+                            <button type="button" onclick="toggleEditTrustedContacts(false)" class="text-[11px] font-bold text-sage-700 hover:underline shrink-0 cursor-pointer">
+                                เสร็จสิ้น
+                            </button>
+                        </div>
+                    `;
+                }
+            }
+
+            // Display clean compact contact cards when saved, and full edit/delete cards when editing
+            const supportListEl = document.getElementById("support-trusted-contacts-list");
+            if (supportListEl) {
+                if (state.trustedContacts.length === 0) {
+                    supportListEl.innerHTML = `
+                        <div class="p-3 rounded-2xl bg-slate-50 border border-slate-200/70 flex items-center justify-between gap-2">
+                            <div>
+                                <div class="text-xs font-bold text-slate-700">ยังไม่ได้เพิ่มรายชื่อคนที่ไว้ใจ</div>
+                                <div class="text-[11px] text-slate-500">กด "แก้ไข" เพื่อเพิ่มพ่อ แม่ หรือเพื่อนได้เลย</div>
+                            </div>
+                            <button type="button" onclick="openTrustedContactsEditorFromSupport()" class="px-3 py-2 rounded-xl bg-slate-200 hover:bg-slate-300 text-slate-700 text-xs font-bold transition cursor-pointer shrink-0">
+                                เพิ่มเบอร์
+                            </button>
+                        </div>
+                    `;
+                } else if (!state.isEditingContacts) {
+                    supportListEl.innerHTML = state.trustedContacts.map(c => `
+                        <div class="py-2.5 px-3 rounded-2xl bg-slate-50/80 border border-slate-200/70 flex items-center justify-between gap-3">
+                            <div class="min-w-0">
+                                <div class="text-sm font-bold text-slate-800 truncate">${escapeHtml(c.name)}</div>
+                                <div class="text-xs text-slate-500 font-en">${escapeHtml(c.phone)}</div>
+                            </div>
+                            <a href="tel:${escapeHtml(c.phone)}" onclick="showToast('กำลังโทรหา ${escapeHtml(c.name)} (${escapeHtml(c.phone)})')" class="px-3.5 py-2 rounded-xl bg-sage-600 hover:bg-sage-700 text-white text-xs font-bold flex items-center gap-1.5 shadow-2xs transition shrink-0">
+                                <i data-lucide="phone" class="w-3.5 h-3.5"></i>
+                                <span>โทรออก</span>
+                            </a>
+                        </div>
+                    `).join("");
+                } else {
+                    supportListEl.innerHTML = state.trustedContacts.map(c => `
+                        <div class="p-2.5 rounded-xl bg-slate-50 border border-slate-200/90 space-y-2 text-xs">
+                            <div class="grid grid-cols-2 gap-2">
+                                <input id="edit-contact-name-${escapeHtml(c.id)}" type="text" value="${escapeHtml(c.name)}" class="rounded-lg bg-white border border-slate-200 px-2.5 py-1.5 text-xs text-slate-800 focus:outline-none focus:border-sage-500" placeholder="ชื่อ">
+                                <input id="edit-contact-phone-${escapeHtml(c.id)}" type="tel" value="${escapeHtml(c.phone)}" class="rounded-lg bg-white border border-slate-200 px-2.5 py-1.5 text-xs text-slate-800 font-en focus:outline-none focus:border-sage-500" placeholder="เบอร์โทร">
+                            </div>
+                            <div class="flex items-center justify-between pt-0.5">
+                                <button type="button" onclick="saveEditedContact('${escapeHtml(c.id)}'); toggleSupportEditContacts(false);" class="px-2.5 py-1 rounded-lg bg-sage-600 hover:bg-sage-700 text-white text-[11px] font-bold transition cursor-pointer">
+                                    บันทึกการแก้
+                                </button>
+                                <button type="button" onclick="removeTrustedContact('${escapeHtml(c.id)}')" class="px-2.5 py-1 rounded-lg bg-coralSoft-50 hover:bg-coralSoft-100 text-coralSoft-600 border border-coralSoft-200 text-[11px] font-bold transition cursor-pointer">
+                                    ลบรายชื่อนี้
+                                </button>
+                            </div>
+                        </div>
+                    `).join("");
+                }
+            }
+        }
+
+        // Compute ISO-like week key (e.g., "2026-W50") so entries organize cleanly by week
+        function getWeekKey(dateObj = new Date()) {
+            const d = new Date(Date.UTC(dateObj.getFullYear(), dateObj.getMonth(), dateObj.getDate()));
+            const dayNum = d.getUTCDay() || 7;
+            d.setUTCDate(d.getUTCDate() + 4 - dayNum);
+            const yearStart = new Date(Date.UTC(d.getUTCFullYear(), 0, 1));
+            const weekNo = Math.ceil((((d - yearStart) / 86400000) + 1) / 7);
+            return `${d.getUTCFullYear()}-W${String(weekNo).padStart(2, "0")}`;
+        }
+
+        function getLastWeekKey(dateObj = new Date()) {
+            const prev = new Date(dateObj.getTime() - 7 * 24 * 60 * 60 * 1000);
+            return getWeekKey(prev);
+        }
+
+        function getNextWeekKey(dateObj = new Date()) {
+            const next = new Date(dateObj.getTime() + 7 * 24 * 60 * 60 * 1000);
+            return getWeekKey(next);
+        }
+
+        // Record or update this week's mood check-in entry
+        function recordWeeklyCheckIn(mood) {
+            const weekKey = getWeekKey();
+            const noteInput = document.getElementById("weekly-note-input");
+            const noteText = noteInput ? noteInput.value.trim() : "";
+            const moodLabels = {
+                good: "😊 ดีมาก / ปกติดี",
+                struggling: "😔 เริ่มเครียด / รู้สึกแย่",
+                crisis: "🆘 ไม่ไหวแล้ว / ต้องการคนช่วย"
+            };
+
+            const existingIndex = state.weeklyLogs.findIndex(item => item.weekKey === weekKey);
+            const entry = {
+                weekKey,
+                mood,
+                moodLabel: moodLabels[mood] || mood,
+                note: existingIndex >= 0 ? state.weeklyLogs[existingIndex].note : "",
+                updatedAt: new Date().toLocaleString("th-TH", { dateStyle: "medium", timeStyle: "short" })
+            };
+
+            if (existingIndex >= 0) {
+                state.weeklyLogs[existingIndex] = entry;
+            } else {
+                state.weeklyLogs.unshift(entry);
+            }
+
+            saveToStorage();
+            renderMonthlyProgressionUI();
+        }
+
+        // Compute the last 4 week keys in chronological order (oldest -> newest) for 1-month view
+        function getLastFourWeekKeys(dateObj = new Date()) {
+            const keys = [];
+            for (let offset = 3; offset >= 0; offset--) {
+                const targetDate = new Date(dateObj.getTime() - offset * 7 * 24 * 60 * 60 * 1000);
+                keys.push({
+                    weekKey: getWeekKey(targetDate),
+                    label: offset === 0 ? "สัปดาห์นี้" : `-${offset} สัปดาห์`
+                });
+            }
+            return keys;
+        }
+
+        // Render 1-month progression bars, counts, and streak from stored weekly check-ins
+        function renderMonthlyProgressionUI() {
+            const gridEl = document.getElementById("month-four-weeks-grid");
+            const badgeEl = document.getElementById("month-checkin-count-badge");
+            const goodCountEl = document.getElementById("month-good-count");
+            const toughCountEl = document.getElementById("month-tough-count");
+            const streakCountEl = document.getElementById("month-streak-count");
+            const insightEl = document.getElementById("month-progression-insight");
+
+            if (!gridEl) return;
+
+            const fourWeeks = getLastFourWeekKeys();
+            let checkedWeeksCount = 0;
+            let goodWeeksCount = 0;
+            let toughWeeksCount = 0;
+
+            gridEl.innerHTML = fourWeeks.map(wk => {
+                const log = state.weeklyLogs.find(item => item.weekKey === wk.weekKey);
+                let emoji = "⚪";
+                let statusText = "ว่าง";
+                let cardClass = "bg-slate-50 border-slate-200 text-slate-400";
+
+                if (log) {
+                    checkedWeeksCount++;
+                    if (log.mood === "good") {
+                        goodWeeksCount++;
+                        emoji = "😊";
+                        statusText = "ปกติดี";
+                        cardClass = "bg-emerald-50/90 border-emerald-200 text-emerald-800";
+                    } else if (log.mood === "struggling") {
+                        toughWeeksCount++;
+                        emoji = "😔";
+                        statusText = "เริ่มเครียด";
+                        cardClass = "bg-amberSoft-50 border-amberSoft-200 text-amberSoft-700";
+                    } else if (log.mood === "crisis") {
+                        toughWeeksCount++;
+                        emoji = "🆘";
+                        statusText = "หนักมาก";
+                        cardClass = "bg-coralSoft-50 border-coralSoft-200 text-coralSoft-600";
+                    } else {
+                        emoji = "📝";
+                        statusText = "มีโน้ต";
+                        cardClass = "bg-sage-50 border-sage-200 text-sage-700";
+                    }
+                }
+
+                return `
+                    <div class="p-2 rounded-2xl border ${cardClass} flex flex-col items-center text-center">
+                        <span class="text-[10px] font-semibold opacity-80">${escapeHtml(wk.label)}</span>
+                        <span class="text-base my-1">${emoji}</span>
+                        <span class="text-[10px] font-bold leading-tight">${escapeHtml(statusText)}</span>
+                        <span class="text-[9px] opacity-65 mt-0.5">${escapeHtml(wk.weekKey.split("-")[1] || wk.weekKey)}</span>
+                    </div>
+                `;
+            }).join("");
+
+            // Calculate consecutive check-in streak starting from current week backwards
+            let streak = 0;
+            for (let i = 0; i < 12; i++) {
+                const checkDate = new Date(Date.now() - i * 7 * 24 * 60 * 60 * 1000);
+                const k = getWeekKey(checkDate);
+                if (state.weeklyLogs.some(item => item.weekKey === k)) {
+                    streak++;
+                } else {
+                    break;
+                }
+            }
+
+            if (badgeEl) badgeEl.innerText = `${checkedWeeksCount} / 4 สัปดาห์`;
+            if (goodCountEl) goodCountEl.innerText = String(goodWeeksCount);
+            if (toughCountEl) toughCountEl.innerText = String(toughWeeksCount);
+            if (streakCountEl) streakCountEl.innerText = String(streak);
+
+            if (insightEl) {
+                if (checkedWeeksCount === 0) {
+                    insightEl.innerText = "เมื่อคุณเช็กอินต่อเนื่อง 1 เดือน ระบบจะสรุปจังหวะอารมณ์และความสม่ำเสมอใน 4 สัปดาห์ล่าสุดให้เห็นที่นี่";
+                } else if (toughWeeksCount > 0 && goodWeeksCount > 0) {
+                    insightEl.innerText = `ตลอด 1 เดือนที่ผ่านมา คุณแวะมาดูแลใจแล้ว ${checkedWeeksCount} สัปดาห์ — มีทั้งช่วงที่สบายใจ (${goodWeeksCount}) และช่วงที่ต้องประคองใจ (${toughWeeksCount})`;
+                } else if (goodWeeksCount > 0) {
+                    insightEl.innerText = `ตลอด 1 เดือนที่ผ่านมา คุณเช็กอินแล้ว ${checkedWeeksCount} สัปดาห์ และมีช่วงที่รู้สึกสบายใจ ${goodWeeksCount} สัปดาห์ 🎉`;
+                } else {
+                    insightEl.innerText = `ขอบคุณที่ยังกลับมาเช็กอินและดูแลใจตัวเองต่อเนื่อง ${checkedWeeksCount} สัปดาห์ แม้หลายช่วงจะรู้สึกหนักก็ตาม 🤍`;
+                }
+            }
+        }
+
+        function refreshUI() {
+            const letterEl = document.getElementById('saved-letter-preview');
+            if (state.letter) {
+                letterEl.innerText = state.letter;
+                letterEl.classList.remove('text-slate-400', 'italic');
+            } else {
+                letterEl.innerText = "ยังไม่มีจดหมายที่บันทึกไว้ — ลองเขียนข้อความให้กำลังใจตัวเองด้านล่างได้เลย 💛";
+                letterEl.classList.add('text-slate-400', 'italic');
+            }
+
+            setCardFieldText('view-baseline', state.baseline, 'ยังไม่ได้กรอกข้อมูล');
+            setCardFieldText('view-warning', state.warning, 'ยังไม่ได้กรอกข้อมูล');
+            setCardFieldText('view-coping', state.coping, 'ยังไม่ได้กรอกข้อมูล');
+            const contactsDisplayText = state.contacts || (state.trustedContacts.length
+                ? state.trustedContacts.map(c => `${c.name} (${c.phone})`).join(", ")
+                : "");
+            setCardFieldText('view-contacts', contactsDisplayText, 'ยังไม่ได้กรอกข้อมูล');
+
+            renderTrustedContactsUI();
+        }
+
+        function setCardFieldText(id, val, emptyFallback) {
+            const el = document.getElementById(id);
+            if (!el) return;
+            if (val) {
+                el.innerText = val;
+                el.classList.remove('text-slate-400', 'italic');
+            } else {
+                el.innerText = emptyFallback;
+                el.classList.add('text-slate-400', 'italic');
+            }
+        }
+
+        function handleTrustedCallClick(e) {
+            if (!state.contactPhone) {
+                e.preventDefault();
+                switchTab('letter');
+                showToast("กรุณากรอกชื่อและเบอร์โทรคนที่ไว้ใจก่อนนะ");
+            } else {
+                showToast("กำลังโทรออกไปยัง " + (state.contactName || state.contactPhone));
+            }
+        }
+
+        function switchTab(tab) {
+            ['checkin', 'letter', 'card', 'support'].forEach(t => {
+                document.getElementById('view-' + t).classList.toggle('hidden', t !== tab);
+                const btn = document.getElementById('nav-' + t);
+                if (t === tab) {
+                    btn.className = "flex-1 py-1.5 rounded-2xl flex flex-col items-center gap-1 text-sage-700 bg-sage-50 font-bold text-[11px] transition cursor-pointer";
+                } else {
+                    btn.className = "flex-1 py-1.5 rounded-2xl flex flex-col items-center gap-1 text-slate-500 hover:text-slate-800 font-medium text-[11px] transition cursor-pointer";
+                }
+            });
+            window.scrollTo({ top: 0, behavior: 'smooth' });
+        }
+
+        function selectMoodCheckin(mood) {
+            recordWeeklyCheckIn(mood);
+            const area = document.getElementById('checkin-result-area');
+            area.classList.remove('hidden');
+
+            const styles = {
+                good: 'border-emerald-500 bg-emerald-50/70',
+                struggling: 'border-amberSoft-500 bg-amberSoft-50/80',
+                crisis: 'border-coralSoft-500 bg-coralSoft-50/80'
+            };
+            ['good', 'struggling', 'crisis'].forEach(m => {
+                const btn = document.getElementById('mood-btn-' + m);
+                btn.className = `w-full p-4 rounded-3xl border-2 text-left flex items-center justify-between shadow-2xs transition cursor-pointer active:scale-[0.99] ${
+                    m === mood ? styles[m] : 'bg-white hover:bg-slate-50 border-slate-200/80 opacity-80'
+                }`;
+            });
+
+            if (mood === 'good') {
+                area.innerHTML = `
+                    <div class="animate-result bg-white rounded-3xl border border-emerald-200 p-4 shadow-sm space-y-3">
+                        <div class="flex items-center gap-2 text-emerald-700 font-bold text-sm">
+                            <span>✨ ดีใจที่ได้ยินแบบนั้นนะ!</span>
+                        </div>
+                        <p class="text-xs text-slate-600 leading-relaxed">
+                            ในวันที่จิตใจแข็งแรงและสบายใจ ลองเขียนจดหมายฝากกำลังใจให้ตัวเองในอนาคตเพิ่มไว้ เพื่อให้ตัวเราในวันที่เหนื่อยได้กลับมาอ่านนะ
+                        </p>
+                        <button type="button" onclick="switchTab('letter')" class="w-full py-3 bg-amberSoft-500 hover:bg-amberSoft-600 text-white rounded-2xl text-xs font-bold shadow-xs flex items-center justify-center gap-1.5 transition cursor-pointer">
+                            <i data-lucide="mail-plus" class="w-4 h-4"></i>
+                            <span>เขียนจดหมายถึงตัวเองในวันที่ดี</span>
+                        </button>
+                    </div>
+                `;
+            } else if (mood === 'struggling') {
+                const selected = copingOptions.filter(c => c.selected).map(c => c.label);
+                const chipsHtml = selected.length
+                    ? selected.map(item => `<span class="px-2.5 py-1 rounded-lg bg-white border border-sky-200 text-sky-900 text-[11px] font-medium">${escapeHtml(item)}</span>`).join('')
+                    : `<span class="text-xs text-slate-500">ยังไม่ได้เลือกวิธีรับมือ — สามารถเพิ่มได้ที่หน้าจดหมาย</span>`;
+
+                const letterBoxHtml = state.letter
+                    ? `<div class="p-3.5 rounded-2xl bg-[#FDFBF7] border border-amberSoft-200 text-[15px] text-slate-800 leading-7 whitespace-pre-line font-body">"${escapeHtml(state.letter)}"</div>`
+                    : `<div class="p-3.5 rounded-2xl bg-[#FDFBF7] border border-dashed border-amberSoft-300 text-xs text-slate-600 space-y-2">
+                           <p>คุณยังไม่ได้เขียนจดหมายถึงตัวเองไว้เลย ลองเขียนข้อความสั้นๆ ให้กำลังใจตัวเองตอนนี้ได้นะ</p>
+                           <button type="button" onclick="switchTab('letter')" class="px-3 py-1.5 rounded-xl bg-amberSoft-500 text-white font-bold text-[11px] cursor-pointer">ไปเขียนจดหมายเลย →</button>
+                       </div>`;
+
+                area.innerHTML = `
+                    <div class="animate-result bg-white rounded-3xl border border-amberSoft-200 overflow-hidden shadow-md">
+                        <div class="bg-gradient-to-r from-amberSoft-500 to-amberSoft-600 px-4 py-3 text-white">
+                            <div class="text-[10px] uppercase tracking-wider opacity-90 font-en">Letter from Good-Day Me</div>
+                            <div class="text-sm font-bold mt-0.5">💌 จดหมายจากตัวคุณในวันที่ดี</div>
+                        </div>
+                        <div class="p-4 space-y-3.5">
+                            ${letterBoxHtml}
+
+                            <div class="p-3 rounded-2xl bg-sky-50 border border-sky-200 space-y-2">
+                                <div class="text-xs font-bold text-sky-900">🧭 วิธีรับมือที่คุณเลือกไว้:</div>
+                                <div class="flex flex-wrap gap-1.5">
+                                    ${chipsHtml}
+                                </div>
+                            </div>
+
+                            <div class="grid grid-cols-2 gap-2 pt-1">
+                                <button type="button" onclick="showToast('ดีใจที่คุณได้พักใจนะ 🌿')" class="py-2.5 px-3 bg-sage-600 hover:bg-sage-700 text-white rounded-2xl text-xs font-bold transition cursor-pointer">
+                                    รู้สึกดีขึ้นแล้ว 🌿
+                                </button>
+                                <button type="button" onclick="selectMoodCheckin('crisis')" class="py-2.5 px-3 bg-coralSoft-50 hover:bg-coralSoft-100 text-coralSoft-600 border border-coralSoft-200 rounded-2xl text-xs font-bold transition cursor-pointer">
+                                    ยังต้องการคนช่วย 🆘
+                                </button>
+                            </div>
+                        </div>
+                    </div>
+                `;
+            } else if (mood === 'crisis') {
+                const trustedCallButtons = state.trustedContacts.length > 0
+                    ? state.trustedContacts.map(c => `
+                        <a href="tel:${escapeHtml(c.phone)}" onclick="showToast('กำลังโทรหา ${escapeHtml(c.name)} (${escapeHtml(c.phone)})')" class="w-full py-3 px-4 bg-coralSoft-500 hover:bg-coralSoft-600 text-white rounded-2xl text-xs font-bold flex items-center justify-center gap-2 shadow-sm transition">
+                            <i data-lucide="phone-call" class="w-4 h-4"></i>
+                            <span>โทรหา ${escapeHtml(c.name)} (${escapeHtml(c.phone)})</span>
+                        </a>
+                    `).join("")
+                    : `<button type="button" onclick="switchTab('letter')" class="w-full py-3 px-4 bg-amberSoft-500 hover:bg-amberSoft-600 text-white rounded-2xl text-xs font-bold flex items-center justify-center gap-2 shadow-sm transition cursor-pointer">
+                           <i data-lucide="user-plus" class="w-4 h-4"></i>
+                           <span>เพิ่มเบอร์ติดต่อคนที่ไว้ใจ (พ่อ / แม่ / เพื่อน)</span>
+                       </button>`;
+
+                area.innerHTML = `
+                    <div class="animate-result bg-white rounded-3xl border-2 border-coralSoft-500 overflow-hidden shadow-md">
+                        <div class="bg-coralSoft-500 px-4 py-3 text-white">
+                            <div class="text-sm font-bold">🤍 คุณไม่จำเป็นต้องเผชิญเรื่องนี้คนเดียว</div>
+                        </div>
+                        <div class="p-4 space-y-2.5">
+                            <p class="text-xs text-slate-700 leading-relaxed">
+                                ลองโทรคุยกับคนที่พร้อมรับฟังคุณตอนนี้เลยนะ:
+                            </p>
+                            ${trustedCallButtons}
+                            <a href="tel:1323" onclick="showToast('กำลังโทรสายด่วนสุขภาพจิต 1323')" class="w-full py-3 px-4 bg-slate-900 hover:bg-slate-800 text-white rounded-2xl text-xs font-bold flex items-center justify-center gap-2 shadow-sm transition">
+                                <i data-lucide="phone" class="w-4 h-4"></i>
+                                <span>สายด่วนสุขภาพจิต 1323 (ฟรี 24 ชม.)</span>
+                            </a>
+                        </div>
+                    </div>
+                `;
+            }
+
+            lucide.createIcons();
+            area.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+        }
+
+        function openPopupMenu() {
+            const el = document.getElementById('popup-menu');
+            el.classList.remove('hidden');
+            setTimeout(() => {
+                el.classList.remove('sheet-closed');
+                el.classList.add('sheet-open');
+            }, 10);
+            lucide.createIcons();
+        }
+
+        function closePopupMenu() {
+            const el = document.getElementById('popup-menu');
+            el.classList.remove('sheet-open');
+            el.classList.add('sheet-closed');
+            setTimeout(() => el.classList.add('hidden'), 260);
+        }
+
+        function openRecallModal() {
+            const bodyEl = document.getElementById('recall-letter-body');
+            if (state.letter) {
+                bodyEl.innerText = state.letter;
+                bodyEl.classList.remove('text-slate-400', 'italic');
+            } else {
+                bodyEl.innerText = "ยังไม่มีจดหมายที่บันทึกไว้ กรุณาเขียนจดหมายถึงตัวเองก่อนนะ 💛";
+                bodyEl.classList.add('text-slate-400', 'italic');
+            }
+
+            const selected = copingOptions.filter(c => c.selected).map(c => c.label);
+            const listEl = document.getElementById('recall-coping-list');
+            if (selected.length) {
+                listEl.innerHTML = selected
+                    .map(item => `<span class="px-2.5 py-1 rounded-lg bg-white border border-sky-200 text-sky-900 text-[11px] font-medium">${escapeHtml(item)}</span>`)
+                    .join('');
+            } else {
+                listEl.innerHTML = `<span class="text-xs text-slate-500">ยังไม่ได้เลือกวิธีรับมือ</span>`;
+            }
+
+            const modal = document.getElementById('recall-modal');
+            modal.classList.remove('hidden');
+            modal.classList.add('flex');
+            lucide.createIcons();
+        }
+
+        function closeRecallModal() {
+            const modal = document.getElementById('recall-modal');
+            modal.classList.add('hidden');
+            modal.classList.remove('flex');
         }
 
         function renderCopingChips() {
-            const grid = document.getElementById('coping-chips-grid');
-            if (!grid) return;
-            grid.innerHTML = availableCopingOptions.map((opt, idx) => `
-                <button type="button" onclick="toggleCopingChip(${idx})" class="p-2.5 rounded-xl border text-left text-xs font-medium transition cursor-pointer flex items-center justify-between ${
-                    opt.selected 
-                    ? 'bg-sage-50 border-sage-500 text-sage-800 font-bold shadow-2xs' 
-                    : 'bg-white border-slate-200 text-slate-600 hover:bg-slate-50'
+            const box = document.getElementById('coping-chips');
+            if (!box) return;
+            box.innerHTML = copingOptions.map((item, idx) => `
+                <button type="button" onclick="toggleChip(${idx})" class="p-2.5 rounded-xl border text-left text-xs transition cursor-pointer flex items-center justify-between ${
+                    item.selected
+                        ? 'bg-sage-50 border-sage-500 text-sage-800 font-bold'
+                        : 'bg-white border-slate-200 text-slate-600'
                 }">
-                    <span class="truncate">${escapeHtml(opt.label)}</span>
-                    ${opt.selected ? '<span class="text-sage-600 text-xs ml-1">✓</span>' : ''}
+                    <span class="truncate">${escapeHtml(item.label)}</span>
+                    ${item.selected ? '<span class="text-sage-600 ml-1">✓</span>' : ''}
                 </button>
             `).join('');
         }
 
-        function toggleCopingChip(index) {
-            availableCopingOptions[index].selected = !availableCopingOptions[index].selected;
+        function toggleChip(idx) {
+            copingOptions[idx].selected = !copingOptions[idx].selected;
+            saveToStorage();
             renderCopingChips();
         }
 
-        function addCustomCopingChip() {
+        function addCustomCoping() {
             const input = document.getElementById('custom-coping-input');
             const val = input.value.trim();
             if (!val) return;
-            availableCopingOptions.push({ id: 'custom-' + Date.now(), label: "✨ " + val, selected: true });
+            copingOptions.push({ label: "✨ " + val, selected: true });
             input.value = "";
+            saveToStorage();
             renderCopingChips();
             showToast("เพิ่มวิธีรับมือเรียบร้อยแล้ว");
         }
 
-        function fillLetterExample() {
-            const box = document.getElementById('input-letter');
-            box.value = DEFAULT_LETTER_EXAMPLE;
-            box.focus();
-            showToast("ใส่ข้อความตัวอย่างเรียบร้อยแล้ว");
+        function appendChip(text) {
+            const input = document.getElementById('letter-input');
+            const current = input.value.trim();
+            input.value = current ? current + "\n" + text : text;
+            input.focus();
         }
 
-        function appendStarterChip(phrase) {
-            const box = document.getElementById('input-letter');
-            const current = box.value.trim();
-            box.value = current ? `${current}\n${phrase}` : phrase;
-            box.focus();
-        }
+        function saveLetter() {
+            const l = document.getElementById('letter-input').value.trim();
+            const n = document.getElementById('contact-name-input').value.trim();
+            const p = document.getElementById('contact-phone-input').value.trim();
 
-        function fillContactExample() {
-            document.getElementById('input-contact-name').value = "พี่สาว / เพื่อนสนิท (มิ้นท์)";
-            document.getElementById('input-contact-phone').value = "081-234-5678";
-            showToast("ใส่ตัวอย่างคนที่ไว้ใจเรียบร้อยแล้ว");
-        }
-
-        function fillAllCardExamples() {
-            document.getElementById('input-baseline').value = CARD_EXAMPLES.baseline;
-            document.getElementById('input-warning').value = CARD_EXAMPLES.warning;
-            document.getElementById('input-card-coping').value = CARD_EXAMPLES.coping;
-            document.getElementById('input-card-contacts').value = CARD_EXAMPLES.contacts;
-            showToast("ใส่ข้อความตัวอย่างทั้ง 4 ช่องแล้ว");
-        }
-
-        function clearLetterBox() {
-            const box = document.getElementById('input-letter');
-            box.value = "";
-            box.focus();
-        }
-
-        function saveLetterAndSendFlex() {
-            updateStateFromLetterInputs();
-            closeLiffDrawer();
-
-            const previewSnippet = userData.letter.length > 72 
-                ? userData.letter.substring(0, 72) + "..." 
-                : userData.letter;
-
-            appendBotFlexMessage(`
-                <div class="bg-white rounded-2xl overflow-hidden shadow-sm border border-amberSoft-200">
-                    <div class="bg-gradient-to-r from-amberSoft-500 to-amberSoft-600 px-3.5 py-2.5 text-white flex items-center gap-1.5">
-                        <span class="text-sm">🔒</span>
-                        <span class="text-xs font-bold">ปิดผนึกจดหมายเรียบร้อยแล้ว</span>
-                    </div>
-                    <div class="p-3.5 space-y-2.5">
-                        <div class="p-2.5 rounded-xl bg-[#FDFBF7] border border-dashed border-amberSoft-200 text-xs text-slate-700 italic leading-relaxed">
-                            "${escapeHtml(previewSnippet)}"
-                        </div>
-                        <div class="text-[11px] text-slate-500 flex items-center justify-between pt-1 border-t border-slate-100">
-                            <span>คนที่ไว้ใจ: <strong class="text-slate-700">${escapeHtml(userData.contactName)}</strong></span>
-                            <span class="text-sage-600 font-bold">พร้อมดูแลใจ ✓</span>
-                        </div>
-                        <button onclick="triggerWeeklyCheckInPrompt()" class="w-full py-2 bg-sage-50 hover:bg-sage-100 text-sage-700 rounded-xl text-xs font-bold transition cursor-pointer">
-                            ทดลองเช็กอินประจำสัปดาห์ →
-                        </button>
-                    </div>
-                </div>
-            `);
-        }
-
-        function saveCardAndClose() {
-            updateStateFromCardInputs();
-            switchCardSubTab('view');
-            showToast("บันทึกการ์ดดูแลใจ 4 ส่วนเรียบร้อยแล้ว");
-        }
-
-        // ==========================================
-        // 4. LINE CHAT & WEEKLY CHECK-IN FLOWS (Crisp & Scannable)
-        // ==========================================
-        function resetChat() {
-            const feed = document.getElementById('chat-feed');
-            feed.innerHTML = `
-                <div class="flex justify-center my-1">
-                    <span class="bg-black/20 text-white text-[10px] px-3 py-0.5 rounded-full font-medium">วันนี้</span>
-                </div>
-            `;
-            appendBotTextBubble(`
-                <p class="font-bold text-slate-800">สวัสดี! ยินดีต้อนรับสู่ RE-MIND 🌿</p>
-                <p class="mt-1 text-slate-600 leading-relaxed">เราช่วยเก็บ <strong>"จดหมายจากตัวคุณในวันที่ดี"</strong> และ <strong>"แผนรับมือ"</strong> ไว้ให้คุณเปิดอ่านในวันที่ต้องการ</p>
-                <p class="mt-1.5 text-[11px] text-sage-700 font-bold">👇 แตะเลือกเมนูด้านล่างเพื่อเริ่มต้น</p>
-            `);
-        }
-
-        function triggerWeeklyCheckInPrompt() {
-            appendBotFlexMessage(`
-                <div class="bg-white rounded-2xl overflow-hidden shadow-sm border border-slate-100">
-                    <div class="bg-sage-600 px-3.5 py-2.5 text-white flex items-center justify-between">
-                        <span class="text-xs font-bold">🗓️ เช็กอินอารมณ์ประจำสัปดาห์</span>
-                    </div>
-                    <div class="p-3.5">
-                        <p class="text-xs text-slate-700 leading-relaxed">
-                            แวะมาทักทายนะ 🤍 สัปดาห์นี้สภาพจิตใจของคุณเป็นอย่างไรบ้าง?
-                        </p>
-                        <div class="mt-3 space-y-1.5">
-                            <button onclick="runDemoScenario('good')" class="w-full py-2 px-3 rounded-xl bg-emerald-50 hover:bg-emerald-100 border border-emerald-200 text-emerald-800 text-xs font-bold flex items-center justify-between transition cursor-pointer">
-                                <span>😊 ดีมาก / ปกติดี</span>
-                                <span class="text-[10px] font-normal opacity-75">แตะเลือก</span>
-                            </button>
-                            <button onclick="runDemoScenario('struggling')" class="w-full py-2 px-3 rounded-xl bg-amberSoft-50 hover:bg-amberSoft-100 border border-amberSoft-200 text-amberSoft-600 text-xs font-bold flex items-center justify-between transition cursor-pointer">
-                                <span>😔 เริ่มเครียด / รู้สึกแย่</span>
-                                <span class="text-[10px] font-normal opacity-75">แตะเลือก</span>
-                            </button>
-                            <button onclick="runDemoScenario('crisis')" class="w-full py-2 px-3 rounded-xl bg-coralSoft-50 hover:bg-coralSoft-100 border border-coralSoft-200 text-coralSoft-600 text-xs font-bold flex items-center justify-between transition cursor-pointer">
-                                <span>🆘 ไม่ไหวแล้ว / ต้องการคนช่วย</span>
-                                <span class="text-[10px] font-normal opacity-75">แตะเลือก</span>
-                            </button>
-                        </div>
-                    </div>
-                </div>
-            `);
-        }
-
-        function runDemoScenario(scenario) {
-            closeLiffDrawer();
-
-            if (scenario === 'good') {
-                appendUserBubble("😊 ดีมาก / ปกติดี");
-                showTypingAndRespond(() => {
-                    appendBotTextBubble(`
-                        <p class="font-bold text-sage-700">ดีใจที่ได้ยินแบบนั้นนะ! ✨</p>
-                        <p class="mt-1 text-slate-600 leading-relaxed">
-                            ในวันที่จิตใจเข้มแข็ง ลองเขียนจดหมายฝากกำลังใจให้ตัวเองในอนาคตเพิ่มไว้ได้เสมอนะ
-                        </p>
-                        <button onclick="openLiffDrawer('letter')" class="mt-2.5 w-full py-2 px-3 bg-amberSoft-50 hover:bg-amberSoft-100 text-amberSoft-700 border border-amberSoft-200 rounded-xl text-xs font-bold transition cursor-pointer">
-                            ✉️ เขียนจดหมายถึงตัวเองในวันที่ดี
-                        </button>
-                    `);
+            if (l) state.letter = l;
+            if (p) {
+                state.trustedContacts.push({
+                    id: "contact-" + Date.now() + "-" + Math.random().toString(36).slice(2, 6),
+                    name: n || "คนที่คุณไว้ใจ",
+                    phone: p
                 });
-
-            } else if (scenario === 'struggling') {
-                appendUserBubble("😔 เริ่มเครียด / รู้สึกแย่");
-                showTypingAndRespond(() => {
-                    const chipsHtml = getSelectedCopingList()
-                        .map(item => `<span class="inline-block px-2 py-1 rounded-lg bg-white text-sky-900 text-[11px] font-medium border border-sky-200">${escapeHtml(item)}</span>`)
-                        .join(' ');
-
-                    appendBotFlexMessage(`
-                        <div class="bg-white rounded-2xl overflow-hidden shadow-md border border-amberSoft-200">
-                            <div class="bg-gradient-to-r from-amberSoft-500 to-amberSoft-600 px-3.5 py-2.5 text-white">
-                                <div class="text-[10px] uppercase tracking-wider opacity-90 font-en">Letter from Good-Day Me</div>
-                                <div class="text-xs font-bold mt-0.5">💌 จดหมายจากตัวคุณในวันที่ดี</div>
-                            </div>
-
-                            <div class="p-3.5 space-y-3">
-                                <div class="p-3 rounded-xl bg-[#FDFBF7] border border-amberSoft-200 text-xs text-slate-800 whitespace-pre-line leading-relaxed font-body">
-                                    "${escapeHtml(userData.letter)}"
-                                </div>
-
-                                <div class="p-3 rounded-xl bg-sky-50 border border-sky-200 space-y-1.5">
-                                    <div class="text-[11px] font-bold text-sky-900">🧭 วิธีรับมือที่คุณเลือกไว้:</div>
-                                    <div class="flex flex-wrap gap-1.5">
-                                        ${chipsHtml}
-                                    </div>
-                                </div>
-
-                                <div class="pt-0.5 grid grid-cols-2 gap-1.5">
-                                    <button onclick="handlePostLetterFeedback('better')" class="py-2 px-2 bg-sage-600 hover:bg-sage-700 text-white rounded-xl text-[11px] font-bold transition cursor-pointer">
-                                        ดีขึ้นแล้ว 🌿
-                                    </button>
-                                    <button onclick="runDemoScenario('crisis')" class="py-2 px-2 bg-coralSoft-50 hover:bg-coralSoft-100 text-coralSoft-600 border border-coralSoft-200 rounded-xl text-[11px] font-bold transition cursor-pointer">
-                                        ยังต้องการคนช่วย 🆘
-                                    </button>
-                                </div>
-                            </div>
-                        </div>
-                    `);
-                });
-
-            } else if (scenario === 'crisis') {
-                appendUserBubble("🆘 ไม่ไหวแล้ว / ต้องการความช่วยเหลือ");
-                showTypingAndRespond(() => {
-                    appendBotFlexMessage(`
-                        <div class="bg-white rounded-2xl overflow-hidden shadow-md border-2 border-coralSoft-500">
-                            <div class="bg-coralSoft-500 px-3.5 py-2.5 text-white">
-                                <span class="text-xs font-bold">🤍 คุณไม่จำเป็นต้องเผชิญเรื่องนี้คนเดียว</span>
-                            </div>
-
-                            <div class="p-3.5 space-y-2.5">
-                                <p class="text-xs text-slate-700 leading-relaxed">
-                                    ลองโทรคุยกับคนที่พร้อมรับฟังคุณตอนนี้เลยนะ:
-                                </p>
-
-                                <a href="tel:${escapeHtml(userData.contactPhone)}" onclick="showToast('จำลองการโทรหา ${escapeHtml(userData.contactName)} (${escapeHtml(userData.contactPhone)})')" class="w-full py-2.5 px-3 bg-coralSoft-500 hover:bg-coralSoft-600 text-white rounded-xl text-xs font-bold flex items-center justify-center gap-1.5 shadow-sm transition">
-                                    <span>📞 โทรหา ${escapeHtml(userData.contactName)} (${escapeHtml(userData.contactPhone)})</span>
-                                </a>
-
-                                <a href="tel:1323" onclick="showToast('จำลองการโทรสายด่วนสุขภาพจิต 1323')" class="w-full py-2.5 px-3 bg-slate-900 hover:bg-slate-800 text-white rounded-xl text-xs font-bold flex items-center justify-center gap-1.5 shadow-sm transition">
-                                    <span>🏥 สายด่วนสุขภาพจิต 1323 (ฟรี 24 ชม.)</span>
-                                </a>
-                            </div>
-                        </div>
-                    `);
-                });
+                document.getElementById('contact-name-input').value = "";
+                document.getElementById('contact-phone-input').value = "";
+            } else if (n && state.trustedContacts.length > 0) {
+                state.trustedContacts[state.trustedContacts.length - 1].name = n;
             }
-        }
 
-        function handlePostLetterFeedback(status) {
-            if (status === 'better') {
-                appendUserBubble("รู้สึกดีขึ้นแล้ว ขอบคุณนะ 🌿");
-                showTypingAndRespond(() => {
-                    appendBotTextBubble(`
-                        <p class="font-bold text-sage-700">เก่งมากเลยที่ดูแลใจตัวเองนะ 🤍</p>
-                        <p class="mt-1 text-slate-600">จำไว้นะว่าพลังทั้งหมดนี้มาจาก <strong>ตัวคุณเองในวันที่ดี</strong> RE-MIND แค่ช่วยเก็บรักษาไว้ให้ในวันที่คุณหลงลืมไปเท่านั้นเอง</p>
-                    `);
-                });
-            }
-        }
+            state.isEditingContacts = false;
+            state.editingContactId = null;
 
-        function handleCustomMessage(e) {
-            e.preventDefault();
-            const input = document.getElementById('chat-input');
-            const text = input.value.trim();
-            if (!text) return;
-
-            input.value = "";
-            appendUserBubble(text);
-
-            // Simple keyword detection for natural chat interaction
-            const lower = text.toLowerCase();
-            if (lower.includes("ไม่ไหว") || lower.includes("ช่วย") || lower.includes("ตาย") || lower.includes("sos")) {
-                runDemoScenario('crisis');
-            } else if (lower.includes("เครียด") || lower.includes("เหนื่อย") || lower.includes("แย่") || lower.includes("ท้อ") || lower.includes("เศร้า")) {
-                runDemoScenario('struggling');
-            } else if (lower.includes("จดหมาย") || lower.includes("เขียน")) {
-                showTypingAndRespond(() => {
-                    appendBotTextBubble(`
-                        <p>คุณสามารถเปิดหน้าต่างเขียนหรือแก้ไข <strong>Letter from Good-Day Me</strong> ได้ทันทีเลยครับ ✉️</p>
-                        <button onclick="openLiffDrawer('letter')" class="mt-2 w-full py-1.5 bg-amberSoft-500 text-white rounded-xl text-xs font-bold cursor-pointer">เปิดหน้าต่างเขียนจดหมาย</button>
-                    `);
-                });
-            } else {
-                showTypingAndRespond(() => {
-                    appendBotTextBubble(`
-                        <p>รับทราบครับ 🌿 หากต้องการเช็กอินสภาพจิตใจประจำสัปดาห์ หรือเปิดอ่านจดหมายจากตัวคุณในวันที่ดี สามารถกดเลือกที่ <strong>Rich Menu</strong> ด้านล่างได้เลยนะ</p>
-                    `);
-                });
-            }
-        }
-
-        // ==========================================
-        // 5. CHAT RENDERING & UI HELPERS
-        // ==========================================
-        function appendUserBubble(text) {
-            const feed = document.getElementById('chat-feed');
-            const time = getCurrentTime();
-            const html = `
-                <div class="flex justify-end items-end gap-1.5 animate-msg">
-                    <div class="text-[9px] text-white/90 text-right leading-tight mb-0.5 shrink-0">
-                        <div>อ่านแล้ว</div>
-                        <div>${time}</div>
-                    </div>
-                    <div class="bg-line-userBubble text-slate-900 px-3.5 py-2 bubble-user text-xs max-w-[75%] shadow-xs font-medium leading-relaxed">
-                        ${escapeHtml(text)}
-                    </div>
-                </div>
-            `;
-            feed.insertAdjacentHTML('beforeend', html);
-            scrollToBottom();
-        }
-
-        function appendBotTextBubble(innerHTML) {
-            const feed = document.getElementById('chat-feed');
-            const time = getCurrentTime();
-            const html = `
-                <div class="flex items-start gap-2 animate-msg">
-                    <div class="w-8 h-8 rounded-full bg-gradient-to-br from-sage-500 to-sage-700 text-white flex items-center justify-center shrink-0 mt-0.5 shadow-2xs">
-                        <i data-lucide="heart-handshake" class="w-4 h-4"></i>
-                    </div>
-                    <div class="flex flex-col max-w-[80%]">
-                        <span class="text-[10px] text-white/95 font-medium mb-0.5 ml-1 font-en">RE-MIND Official</span>
-                        <div class="flex items-end gap-1.5">
-                            <div class="bg-white text-slate-800 px-3.5 py-2.5 bubble-bot text-xs shadow-xs leading-relaxed">
-                                ${innerHTML}
-                            </div>
-                            <span class="text-[9px] text-white/90 mb-0.5 shrink-0">${time}</span>
-                        </div>
-                    </div>
-                </div>
-            `;
-            feed.insertAdjacentHTML('beforeend', html);
+            saveToStorage();
+            refreshUI();
             lucide.createIcons();
-            scrollToBottom();
+            showToast("บันทึกจดหมายและแผนรับมือเรียบร้อยแล้ว");
         }
 
-        function appendBotFlexMessage(flexHTML) {
-            const feed = document.getElementById('chat-feed');
-            const time = getCurrentTime();
-            const html = `
-                <div class="flex items-start gap-2 animate-msg">
-                    <div class="w-8 h-8 rounded-full bg-gradient-to-br from-sage-500 to-sage-700 text-white flex items-center justify-center shrink-0 mt-0.5 shadow-2xs">
-                        <i data-lucide="heart-handshake" class="w-4 h-4"></i>
-                    </div>
-                    <div class="flex flex-col w-[84%]">
-                        <span class="text-[10px] text-white/95 font-medium mb-0.5 ml-1 font-en">RE-MIND Official</span>
-                        <div class="flex items-end gap-1.5">
-                            <div class="flex-1">
-                                ${flexHTML}
-                            </div>
-                            <span class="text-[9px] text-white/90 mb-0.5 shrink-0">${time}</span>
-                        </div>
-                    </div>
-                </div>
-            `;
-            feed.insertAdjacentHTML('beforeend', html);
-            lucide.createIcons();
-            scrollToBottom();
-        }
+        function saveCard() {
+            const b = document.getElementById('input-baseline').value.trim();
+            const w = document.getElementById('input-warning').value.trim();
+            const c = document.getElementById('input-coping').value.trim();
+            const ct = document.getElementById('input-contacts').value.trim();
 
-        function showTypingAndRespond(callback) {
-            const feed = document.getElementById('chat-feed');
-            const typingId = 'typing-' + Date.now();
-            const typingHTML = `
-                <div id="${typingId}" class="flex items-start gap-2 animate-msg">
-                    <div class="w-8 h-8 rounded-full bg-gradient-to-br from-sage-500 to-sage-700 text-white flex items-center justify-center shrink-0 mt-0.5">
-                        <i data-lucide="heart-handshake" class="w-4 h-4"></i>
-                    </div>
-                    <div class="bg-white px-3.5 py-2.5 bubble-bot shadow-xs flex items-center gap-1 mt-4">
-                        <span class="w-1.5 h-1.5 rounded-full bg-slate-400 typing-dot"></span>
-                        <span class="w-1.5 h-1.5 rounded-full bg-slate-400 typing-dot"></span>
-                        <span class="w-1.5 h-1.5 rounded-full bg-slate-400 typing-dot"></span>
-                    </div>
-                </div>
-            `;
-            feed.insertAdjacentHTML('beforeend', typingHTML);
-            lucide.createIcons();
-            scrollToBottom();
+            if (b) state.baseline = b;
+            if (w) state.warning = w;
+            if (c) state.coping = c;
+            if (ct) state.contacts = ct;
 
-            setTimeout(() => {
-                const el = document.getElementById(typingId);
-                if (el) el.remove();
-                callback();
-            }, 550);
-        }
-
-        function toggleRichMenu() {
-            const menu = document.getElementById('line-rich-menu');
-            const grid = menu.querySelector('.grid');
-            const chevron = document.getElementById('rich-menu-chevron');
-            isRichMenuOpen = !isRichMenuOpen;
-
-            if (isRichMenuOpen) {
-                grid.classList.remove('hidden');
-                chevron.style.transform = 'rotate(0deg)';
-            } else {
-                grid.classList.add('hidden');
-                chevron.style.transform = 'rotate(180deg)';
-            }
-            scrollToBottom();
-        }
-
-        function toggleRecordingMode(enable) {
-            if (enable) {
-                document.body.classList.add('recording-mode');
-                showToast("เข้าสู่โหมดบันทึกหน้าจอ (Clean Recording Mode)");
-            } else {
-                document.body.classList.remove('recording-mode');
-            }
-        }
-
-        function scrollToBottom() {
-            const feed = document.getElementById('chat-feed');
-            setTimeout(() => {
-                feed.scrollTop = feed.scrollHeight;
-            }, 40);
-        }
-
-        function getCurrentTime() {
-            return new Date().toLocaleTimeString('th-TH', { hour: '2-digit', minute: '2-digit' });
+            saveToStorage();
+            refreshUI();
+            showToast("บันทึกการ์ดดูแลใจเรียบร้อยแล้ว");
         }
 
         let toastTimer;
         function showToast(msg) {
-            const banner = document.getElementById('toast-banner');
-            document.getElementById('toast-text').innerText = msg;
-            banner.classList.remove('translate-y-20', 'opacity-0');
+            const toast = document.getElementById('toast');
+            document.getElementById('toast-msg').innerText = msg;
+            toast.classList.remove('-translate-y-16', 'opacity-0');
             clearTimeout(toastTimer);
             toastTimer = setTimeout(() => {
-                banner.classList.add('translate-y-20', 'opacity-0');
-            }, 2800);
+                toast.classList.add('-translate-y-16', 'opacity-0');
+            }, 2500);
         }
 
-        function escapeHtml(text) {
-            if (!text) return "";
-            return text
+        function escapeHtml(str) {
+            return String(str || '')
                 .replace(/&/g, "&amp;")
                 .replace(/</g, "&lt;")
                 .replace(/>/g, "&gt;")
-                .replace(/"/g, "&quot;")
-                .replace(/'/g, "&#039;");
+                .replace(/"/g, "&quot;");
         }
     </script>
 </body>
