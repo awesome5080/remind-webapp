@@ -1,0 +1,1256 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>RE-MIND | LINE Official Account Simulator</title>
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- Google Fonts: Prompt, Sarabun & Inter -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Prompt:ital,wght@0,300;0,400;0,500;0,600;0,700;1,400&family=Sarabun:wght@400;500;600;700&display=swap" rel="stylesheet">
+    <!-- Lucide Icons -->
+    <script src="https://unpkg.com/lucide@latest"></script>
+
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    fontFamily: {
+                        sans: ['Prompt', 'Sarabun', 'Inter', 'sans-serif'],
+                        body: ['Sarabun', 'Prompt', 'sans-serif'],
+                        en: ['Inter', 'sans-serif'],
+                    },
+                    colors: {
+                        line: {
+                            bg: '#8CABD9',
+                            bgDark: '#7A9BC8',
+                            header: '#242C3D',
+                            green: '#06C755',
+                            userBubble: '#85E249',
+                            badge: '#00B900',
+                        },
+                        sage: {
+                            50: '#F2F7F4',
+                            100: '#E1ECE5',
+                            200: '#C3D9CC',
+                            500: '#5C8D73',
+                            600: '#46705A',
+                            700: '#365746',
+                        },
+                        amberSoft: {
+                            50: '#FFFDF7',
+                            100: '#FEF3D8',
+                            200: '#FDE4A8',
+                            500: '#D98A2B',
+                            600: '#B86E1A',
+                        },
+                        coralSoft: {
+                            50: '#FFF5F5',
+                            100: '#FFE3E3',
+                            500: '#E05A5A',
+                            600: '#C43E3E',
+                        }
+                    }
+                }
+            }
+        }
+    </script>
+
+    <style>
+        body {
+            background: radial-gradient(circle at top left, #F4F7F5 0%, #E8EEF5 100%);
+            color: #1E293B;
+            -webkit-tap-highlight-color: transparent;
+        }
+
+        /* Custom Scrollbar inside LINE Chat & LIFF Modal */
+        .line-scroll::-webkit-scrollbar {
+            width: 4px;
+            height: 4px;
+        }
+        .line-scroll::-webkit-scrollbar-track {
+            background: transparent;
+        }
+        .line-scroll::-webkit-scrollbar-thumb {
+            background: rgba(0, 0, 0, 0.18);
+            border-radius: 9999px;
+        }
+
+        /* Authentic LINE Chat Bubble Shapes */
+        .bubble-bot {
+            border-radius: 4px 18px 18px 18px;
+        }
+        .bubble-user {
+            border-radius: 18px 4px 18px 18px;
+        }
+
+        /* Typing Indicator Dots */
+        .typing-dot {
+            animation: typingBounce 1.4s infinite ease-in-out both;
+        }
+        .typing-dot:nth-child(1) { animation-delay: -0.32s; }
+        .typing-dot:nth-child(2) { animation-delay: -0.16s; }
+        @keyframes typingBounce {
+            0%, 80%, 100% { transform: scale(0.6); opacity: 0.4; }
+            40% { transform: scale(1); opacity: 1; }
+        }
+
+        /* Message Entry Animation */
+        @keyframes msgSlideIn {
+            from { opacity: 0; transform: translateY(10px) scale(0.98); }
+            to { opacity: 1; transform: translateY(0) scale(1); }
+        }
+        .animate-msg {
+            animation: msgSlideIn 0.28s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+        }
+
+        /* LIFF Drawer Slide Up */
+        .liff-sheet {
+            transition: transform 0.38s cubic-bezier(0.16, 1, 0.3, 1);
+        }
+        .liff-closed {
+            transform: translateY(100%);
+            pointer-events: none;
+        }
+        .liff-open {
+            transform: translateY(0);
+            pointer-events: auto;
+        }
+
+        /* Clean Recording Mode Overrides */
+        body.recording-mode {
+            background: #111827;
+        }
+        body.recording-mode .outer-controls {
+            display: none !important;
+        }
+        body.recording-mode #exit-recording-pill {
+            display: flex !important;
+        }
+    </style>
+</head>
+<body class="min-h-screen flex flex-col items-center justify-center p-3 sm:p-6 transition-colors duration-300">
+
+    <!-- Floating Exit Recording Button (Visible ONLY in Clean Recording Mode) -->
+    <button id="exit-recording-pill" onclick="toggleRecordingMode(false)" class="hidden fixed top-4 right-4 z-50 items-center gap-2 bg-white/15 hover:bg-white/25 backdrop-blur-md text-white border border-white/20 px-3.5 py-2 rounded-full text-xs font-medium shadow-lg transition cursor-pointer">
+        <i data-lucide="minimize-2" class="w-3.5 h-3.5"></i>
+        <span>ออกจากโหมดบันทึกหน้าจอ (Exit Clean Mode)</span>
+    </button>
+
+    <!-- Toast Notification Banner -->
+    <div id="toast-banner" class="fixed bottom-5 left-1/2 -translate-x-1/2 z-50 transform translate-y-20 opacity-0 transition-all duration-300 pointer-events-none">
+        <div class="bg-slate-900/95 text-white px-4 py-2.5 rounded-full shadow-xl flex items-center gap-2 text-xs font-medium border border-white/10">
+            <i data-lucide="check-circle-2" class="w-4 h-4 text-line-green"></i>
+            <span id="toast-text">บันทึกเรียบร้อยแล้ว</span>
+        </div>
+    </div>
+
+    <!-- Main Studio Wrapper -->
+    <div class="w-full max-w-6xl flex flex-col lg:flex-row items-center lg:items-stretch justify-center gap-6 lg:gap-10">
+
+        <!-- ========================================================= -->
+        <!-- LEFT PANEL: PITCH DEMO & RECORDING CONTROLS               -->
+        <!-- ========================================================= -->
+        <aside class="outer-controls w-full max-w-md lg:w-[400px] flex flex-col justify-between bg-white/90 backdrop-blur-md rounded-3xl p-5 sm:p-6 border border-slate-200/80 shadow-xl">
+            <div>
+                <!-- Brand Header -->
+                <div class="flex items-center justify-between pb-4 border-b border-slate-100">
+                    <div class="flex items-center gap-3">
+                        <div class="w-10 h-10 rounded-2xl bg-gradient-to-br from-sage-500 to-sage-700 text-white flex items-center justify-center shadow-sm">
+                            <i data-lucide="heart-handshake" class="w-5 h-5"></i>
+                        </div>
+                        <div>
+                            <div class="flex items-center gap-1.5">
+                                <h1 class="font-bold text-lg text-slate-800 font-en tracking-tight">RE-MIND</h1>
+                                <span class="text-[10px] font-semibold px-2 py-0.5 rounded-full bg-emerald-100 text-emerald-800 font-en">LINE OA</span>
+                            </div>
+                            <p class="text-xs text-slate-500 font-en">Remember the Better You.</p>
+                        </div>
+                    </div>
+                    <button onclick="toggleRecordingMode(true)" title="ซ่อนแถบควบคุมด้านข้างเพื่ออัดวิดีโอหน้าจอ" class="flex items-center gap-1.5 px-3 py-2 rounded-xl bg-slate-900 hover:bg-slate-800 text-white text-xs font-medium shadow-xs transition cursor-pointer">
+                        <i data-lucide="video" class="w-3.5 h-3.5 text-rose-400"></i>
+                        <span>Clean Mode</span>
+                    </button>
+                </div>
+
+                <!-- Pitch Video Demo Shortcuts -->
+                <div class="mt-5">
+                    <div class="flex items-center justify-between mb-2.5">
+                        <span class="text-xs font-bold text-slate-700 uppercase tracking-wider flex items-center gap-1.5">
+                            <i data-lucide="clapperboard" class="w-3.5 h-3.5 text-sage-600"></i>
+                            <span>จำลองฉากสำหรับคลิป Pitching</span>
+                        </span>
+                        <button onclick="resetChat()" class="text-[11px] text-slate-400 hover:text-slate-700 flex items-center gap-1 cursor-pointer">
+                            <i data-lucide="rotate-ccw" class="w-3 h-3"></i> รีเซ็ตแชท
+                        </button>
+                    </div>
+                    <p class="text-xs text-slate-500 mb-3 leading-relaxed">
+                        กดปุ่มด้านล่างเพื่อจำลองเหตุการณ์จริงในหน้าจอโทรศัพท์ หรือกดใช้งานผ่าน <strong>Rich Menu</strong> ด้านล่างจอแชทได้โดยตรง
+                    </p>
+
+                    <div class="space-y-2.5">
+                        <!-- Demo 1: Write Letter -->
+                        <button onclick="openLiffDrawer('letter')" class="w-full text-left p-3.5 rounded-2xl bg-amberSoft-50 hover:bg-amberSoft-100/70 border border-amberSoft-200 transition cursor-pointer group">
+                            <div class="flex items-center justify-between">
+                                <span class="text-xs font-bold text-amberSoft-600 flex items-center gap-1.5">
+                                    <span class="w-5 h-5 rounded-full bg-amberSoft-500 text-white text-[11px] flex items-center justify-center">1</span>
+                                    <span>เขียนจดหมายจากตัวเราในวันที่ดี</span>
+                                </span>
+                                <i data-lucide="chevron-right" class="w-4 h-4 text-amberSoft-500 group-hover:translate-x-0.5 transition-transform"></i>
+                            </div>
+                            <p class="text-[11px] text-slate-600 mt-1 pl-6">เปิดหน้าต่าง LINE LIFF เพื่อเขียน <em>Letter from Good-Day Me</em> และวิธีรับมือ</p>
+                        </button>
+
+                        <!-- Demo 2: Struggling Check-in (Core Magic) -->
+                        <button onclick="runDemoScenario('struggling')" class="w-full text-left p-3.5 rounded-2xl bg-sage-50 hover:bg-sage-100/80 border border-sage-200 transition cursor-pointer group">
+                            <div class="flex items-center justify-between">
+                                <span class="text-xs font-bold text-sage-700 flex items-center gap-1.5">
+                                    <span class="w-5 h-5 rounded-full bg-sage-600 text-white text-[11px] flex items-center justify-center">2</span>
+                                    <span>เช็กอิน: วันที่เริ่มเครียด / รู้สึกแย่</span>
+                                </span>
+                                <i data-lucide="sparkles" class="w-4 h-4 text-sage-600"></i>
+                            </div>
+                            <p class="text-[11px] text-slate-600 mt-1 pl-6">ระบบดึง <strong>จดหมายที่เคยเขียนไว้</strong> + <strong>วิธีรับมือ</strong> กลับมาเตือนใจในแชท</p>
+                        </button>
+
+                        <!-- Demo 3: Crisis Safety Escalation -->
+                        <button onclick="runDemoScenario('crisis')" class="w-full text-left p-3.5 rounded-2xl bg-coralSoft-50 hover:bg-coralSoft-100/70 border border-coralSoft-100 transition cursor-pointer group">
+                            <div class="flex items-center justify-between">
+                                <span class="text-xs font-bold text-coralSoft-600 flex items-center gap-1.5">
+                                    <span class="w-5 h-5 rounded-full bg-coralSoft-500 text-white text-[11px] flex items-center justify-center">3</span>
+                                    <span>เช็กอิน: ภาวะวิกฤต / ไม่ไหวแล้ว</span>
+                                </span>
+                                <i data-lucide="phone-call" class="w-4 h-4 text-coralSoft-500"></i>
+                            </div>
+                            <p class="text-[11px] text-slate-600 mt-1 pl-6">แสดงปุ่มโทรหา <strong>บุคคลที่ไว้ใจ</strong> และ <strong>สายด่วนสุขภาพจิต 1323</strong> ทันที</p>
+                        </button>
+
+                        <!-- Demo 4: Good Day Check-in -->
+                        <button onclick="runDemoScenario('good')" class="w-full text-left p-3 rounded-2xl bg-slate-50 hover:bg-slate-100 border border-slate-200/80 transition cursor-pointer flex items-center justify-between">
+                            <span class="text-xs font-semibold text-slate-700 flex items-center gap-1.5">
+                                <span class="w-5 h-5 rounded-full bg-emerald-500 text-white text-[11px] flex items-center justify-center">4</span>
+                                <span>เช็กอิน: วันที่สภาพจิตใจปกติ (Good Day)</span>
+                            </span>
+                            <span class="text-[11px] text-slate-400">เสริมพลังบวก →</span>
+                        </button>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Scientific Basis Footer inside Control Panel -->
+            <div class="mt-6 pt-4 border-t border-slate-100">
+                <div class="bg-slate-50 rounded-2xl p-3.5 border border-slate-200/60">
+                    <div class="text-[11px] font-bold text-slate-700 mb-1 flex items-center gap-1.5">
+                        <i data-lucide="shield-check" class="w-3.5 h-3.5 text-sage-600"></i>
+                        <span>หลักวิทยาศาสตร์เบื้องหลังระบบ LINE OA</span>
+                    </div>
+                    <ul class="text-[11px] text-slate-500 space-y-1 leading-snug">
+                        <li>• <strong>Caring Contacts:</strong> ทักทายสม่ำเสมอโดยไม่สร้างภาระ</li>
+                        <li>• <strong>Self-Compassion:</strong> ส่งจดหมายจากตัวเราในวันที่ดี</li>
+                        <li>• <strong>WRAP:</strong> ทบทวนแผนรับมือและส่งต่อผู้เชี่ยวชาญ 1323</li>
+                    </ul>
+                </div>
+            </div>
+        </aside>
+
+        <!-- ========================================================= -->
+        <!-- RIGHT PANEL: REALISTIC SMARTPHONE LINE OA SIMULATOR       -->
+        <!-- ========================================================= -->
+        <main class="flex items-center justify-center">
+            <!-- iPhone-style Bezel -->
+            <div class="w-[375px] sm:w-[400px] h-[760px] max-h-[92vh] bg-slate-900 rounded-[48px] p-3 shadow-[0_25px_70px_-15px_rgba(15,23,42,0.45)] border-[4px] border-slate-800 relative flex flex-col">
+                
+                <!-- Inner Smartphone Screen -->
+                <div class="w-full h-full bg-line-bg rounded-[38px] overflow-hidden flex flex-col relative">
+
+                    <!-- 1. Mobile Status Bar -->
+                    <div class="bg-line-header text-white px-6 pt-2.5 pb-1.5 flex items-center justify-between text-[11px] font-en select-none shrink-0">
+                        <span class="font-semibold">20:24</span>
+                        <!-- Dynamic Island / Notch -->
+                        <div class="w-24 h-5 bg-black rounded-full flex items-center justify-end px-2">
+                            <div class="w-2 h-2 rounded-full bg-slate-800 border border-slate-700"></div>
+                        </div>
+                        <div class="flex items-center gap-1.5">
+                            <i data-lucide="signal" class="w-3.5 h-3.5"></i>
+                            <i data-lucide="wifi" class="w-3.5 h-3.5"></i>
+                            <i data-lucide="battery-full" class="w-4 h-4"></i>
+                        </div>
+                    </div>
+
+                    <!-- 2. LINE Official Account Chat Header -->
+                    <header class="bg-line-header text-white px-3.5 py-2.5 flex items-center justify-between shadow-md z-10 shrink-0">
+                        <div class="flex items-center gap-2">
+                            <button onclick="resetChat()" title="รีเซ็ตห้องแชท" class="p-1 hover:bg-white/10 rounded-full transition cursor-pointer">
+                                <i data-lucide="chevron-left" class="w-6 h-6 text-white"></i>
+                            </button>
+                            <!-- OA Avatar -->
+                            <div class="relative">
+                                <div class="w-9 h-9 rounded-full bg-gradient-to-br from-sage-500 to-sage-700 flex items-center justify-center border border-white/25 shadow-xs">
+                                    <i data-lucide="heart-handshake" class="w-4 h-4 text-white"></i>
+                                </div>
+                                <span class="absolute -bottom-0.5 -right-0.5 w-3.5 h-3.5 rounded-full bg-line-badge border-2 border-line-header flex items-center justify-center">
+                                    <i data-lucide="shield-check" class="w-2 h-2 text-white"></i>
+                                </span>
+                            </div>
+                            <div>
+                                <div class="flex items-center gap-1">
+                                    <h2 class="font-bold text-sm tracking-tight font-en">RE-MIND Official</h2>
+                                </div>
+                                <p class="text-[10px] text-slate-300 leading-none mt-0.5">Remember the Better You • ตอบกลับอัตโนมัติ</p>
+                            </div>
+                        </div>
+
+                        <div class="flex items-center gap-1">
+                            <button onclick="openLiffDrawer('letter')" title="แก้ไขจดหมายและข้อมูลส่วนตัว" class="p-1.5 hover:bg-white/10 rounded-full transition cursor-pointer">
+                                <i data-lucide="file-edit" class="w-4 h-4 text-slate-200"></i>
+                            </button>
+                            <button onclick="openLiffDrawer('card')" title="ดูการ์ด Pocket Wellness Map" class="p-1.5 hover:bg-white/10 rounded-full transition cursor-pointer">
+                                <i data-lucide="menu" class="w-5 h-5 text-slate-200"></i>
+                            </button>
+                        </div>
+                    </header>
+
+                    <!-- 3. LINE Chat Feed Area -->
+                    <div id="chat-feed" class="flex-1 overflow-y-auto line-scroll px-3 py-3 space-y-3 bg-gradient-to-b from-[#8CABD9] to-[#82A3D4]">
+                        <!-- Chat bubbles dynamically inserted here -->
+                    </div>
+
+                    <!-- 4. Bottom Input Bar + Expandable LINE Rich Menu -->
+                    <div class="bg-white border-t border-slate-200 z-10 shrink-0">
+                        
+                        <!-- Text Input & Rich Menu Toggle Bar -->
+                        <div class="px-2.5 py-2 flex items-center gap-2 bg-white">
+                            <button onclick="toggleRichMenu()" title="เปิด/ปิด ริชเมนู" class="p-1.5 rounded-lg text-slate-500 hover:bg-slate-100 transition cursor-pointer">
+                                <i data-lucide="layout-grid" class="w-5 h-5 text-sage-600"></i>
+                            </button>
+                            <form onsubmit="handleCustomMessage(event)" class="flex-1 flex items-center bg-slate-100 rounded-full px-3.5 py-1.5">
+                                <input id="chat-input" type="text" placeholder="พิมพ์ข้อความหรือเลือกเมนูด้านล่าง..." class="bg-transparent text-xs text-slate-800 w-full focus:outline-none">
+                                <button type="submit" class="text-sage-600 hover:text-sage-700 ml-1 cursor-pointer">
+                                    <i data-lucide="send" class="w-4 h-4"></i>
+                                </button>
+                            </form>
+                        </div>
+
+                        <!-- LINE RICH MENU (ริชเมนู 3 ช่องหลัก) -->
+                        <div id="line-rich-menu" class="border-t border-slate-200 bg-slate-50 transition-all duration-300 overflow-hidden">
+                            <!-- Rich Menu Grid -->
+                            <div class="grid grid-cols-3 gap-[1px] bg-slate-200 border-b border-slate-200">
+                                
+                                <!-- Tile 1: Write Letter from Good-Day Me -->
+                                <button onclick="openLiffDrawer('letter')" class="bg-gradient-to-b from-amberSoft-50 to-white hover:from-amberSoft-100/70 p-2.5 flex flex-col items-center justify-center text-center gap-1.5 transition cursor-pointer active:scale-95">
+                                    <div class="w-10 h-10 rounded-2xl bg-amberSoft-100 text-amberSoft-600 flex items-center justify-center shadow-2xs">
+                                        <i data-lucide="mail-plus" class="w-5 h-5"></i>
+                                    </div>
+                                    <div>
+                                        <div class="text-[11px] font-bold text-slate-800 leading-tight">เขียนจดหมาย</div>
+                                        <div class="text-[9px] text-amberSoft-600 font-medium leading-tight mt-0.5">Good-Day Me</div>
+                                    </div>
+                                </button>
+
+                                <!-- Tile 2: Weekly Mood Check-in -->
+                                <button onclick="triggerWeeklyCheckInPrompt()" class="bg-gradient-to-b from-sage-50 to-white hover:from-sage-100/80 p-2.5 flex flex-col items-center justify-center text-center gap-1.5 transition cursor-pointer active:scale-95">
+                                    <div class="w-10 h-10 rounded-2xl bg-sage-600 text-white flex items-center justify-center shadow-xs">
+                                        <i data-lucide="heart-pulse" class="w-5 h-5"></i>
+                                    </div>
+                                    <div>
+                                        <div class="text-[11px] font-bold text-sage-800 leading-tight">เช็กอินอารมณ์</div>
+                                        <div class="text-[9px] text-sage-600 font-medium leading-tight mt-0.5">ประจำสัปดาห์</div>
+                                    </div>
+                                </button>
+
+                                <!-- Tile 3: Pocket Card & Emergency SOS -->
+                                <button onclick="openLiffDrawer('card')" class="bg-gradient-to-b from-coralSoft-50 to-white hover:from-coralSoft-100/70 p-2.5 flex flex-col items-center justify-center text-center gap-1.5 transition cursor-pointer active:scale-95">
+                                    <div class="w-10 h-10 rounded-2xl bg-coralSoft-100 text-coralSoft-600 flex items-center justify-center shadow-2xs">
+                                        <i data-lucide="phone-forwarded" class="w-5 h-5"></i>
+                                    </div>
+                                    <div>
+                                        <div class="text-[11px] font-bold text-slate-800 leading-tight">การ์ด & ติดต่อด่วน</div>
+                                        <div class="text-[9px] text-coralSoft-600 font-medium leading-tight mt-0.5">Pocket Map / 1323</div>
+                                    </div>
+                                </button>
+
+                            </div>
+
+                            <!-- Rich Menu Bottom Handle Bar -->
+                            <button onclick="toggleRichMenu()" class="w-full py-1.5 bg-white hover:bg-slate-50 flex items-center justify-center gap-1 text-[10px] font-medium text-slate-500 cursor-pointer">
+                                <span>เมนูหลัก RE-MIND (Rich Menu)</span>
+                                <i id="rich-menu-chevron" data-lucide="chevron-down" class="w-3 h-3"></i>
+                            </button>
+                        </div>
+
+                        <!-- Home Indicator Bar -->
+                        <div class="bg-white pb-2 pt-0.5 flex justify-center">
+                            <div class="w-28 h-1 bg-slate-300 rounded-full"></div>
+                        </div>
+                    </div>
+
+                    <!-- ========================================================= -->
+                    <!-- 5. IN-APP LINE LIFF DRAWER (Letter Editor & Pocket Card)  -->
+                    <!-- ========================================================= -->
+                    <div id="liff-drawer" class="liff-sheet liff-closed absolute inset-0 top-7 bg-[#FDFBF7] rounded-t-[28px] z-30 flex flex-col shadow-2xl border-t border-slate-200">
+                        
+                        <!-- LIFF Minimal Header -->
+                        <div class="px-5 py-3.5 border-b border-slate-100 flex items-center justify-between bg-white rounded-t-[28px] shrink-0">
+                            <div class="flex items-center gap-2">
+                                <span class="w-2 h-2 rounded-full bg-line-green"></span>
+                                <span id="liff-title" class="text-sm font-bold text-slate-800">จดหมายจากตัวเราในวันที่ดี</span>
+                            </div>
+                            <button onclick="closeLiffDrawer()" class="w-8 h-8 rounded-full bg-slate-100 hover:bg-slate-200 flex items-center justify-center text-slate-600 cursor-pointer transition">
+                                <i data-lucide="x" class="w-4 h-4"></i>
+                            </button>
+                        </div>
+
+                        <!-- Clean Mode Switcher (Write Letter vs Pocket Map Card) -->
+                        <div class="px-5 pt-3 pb-2 bg-white border-b border-slate-100 flex items-center justify-between shrink-0">
+                            <div class="flex gap-2 w-full">
+                                <button id="liff-tab-letter" onclick="switchLiffTab('letter')" class="flex-1 py-2 rounded-xl text-xs font-bold bg-amberSoft-500 text-white shadow-2xs transition cursor-pointer">
+                                    ✉️ เขียนจดหมาย
+                                </button>
+                                <button id="liff-tab-card" onclick="switchLiffTab('card')" class="flex-1 py-2 rounded-xl text-xs font-semibold bg-slate-100 text-slate-600 hover:bg-slate-200/70 transition cursor-pointer">
+                                    🧭 การ์ดดูแลใจ
+                                </button>
+                            </div>
+                        </div>
+
+                        <!-- ===================================================== -->
+                        <!-- LIFF BODY 1: 2-STEP LETTER EDITOR (Zero Pre-filled)   -->
+                        <!-- ===================================================== -->
+                        <div id="liff-body-letter" class="flex-1 overflow-y-auto line-scroll px-5 py-4 flex flex-col justify-between">
+                            
+                            <!-- Step Progress Pill -->
+                            <div class="flex items-center justify-center gap-2 mb-3 shrink-0">
+                                <span id="step-dot-1" class="h-1.5 w-8 rounded-full bg-amberSoft-500 transition-all duration-300"></span>
+                                <span id="step-dot-2" class="h-1.5 w-8 rounded-full bg-slate-200 transition-all duration-300"></span>
+                            </div>
+
+                            <!-- STEP 1: Write the Letter (Starts Empty with Placeholder) -->
+                            <div id="letter-step-1" class="flex-1 flex flex-col space-y-3.5">
+                                <div class="flex items-start justify-between gap-2">
+                                    <div>
+                                        <h3 class="text-base font-bold text-slate-800">เขียนถึงตัวเองในวันที่เหนื่อย ✉️</h3>
+                                        <p class="text-xs text-slate-500 mt-0.5">แตะช่องด้านล่างเพื่อพิมพ์ใหม่ได้ทันที</p>
+                                    </div>
+                                    <button type="button" onclick="fillLetterExample()" class="shrink-0 px-2.5 py-1.5 rounded-xl bg-amberSoft-100 hover:bg-amberSoft-200 text-amberSoft-700 text-[11px] font-bold flex items-center gap-1 transition cursor-pointer active:scale-95">
+                                        <i data-lucide="sparkles" class="w-3 h-3"></i>
+                                        <span>ใส่ข้อความตัวอย่าง</span>
+                                    </button>
+                                </div>
+
+                                <!-- 3 Short Tap-to-Insert Starter Chips -->
+                                <div class="flex flex-wrap gap-1.5">
+                                    <button type="button" onclick="appendStarterChip('ใจดีกับตัวเองหน่อยนะ วันนี้ทำเต็มที่แล้ว 💛')" class="px-2.5 py-1 rounded-full bg-amberSoft-50 hover:bg-amberSoft-100 border border-amberSoft-200 text-amberSoft-700 text-[11px] font-medium transition cursor-pointer active:scale-95">
+                                        + ใจดีกับตัวเองหน่อยนะ
+                                    </button>
+                                    <button type="button" onclick="appendStarterChip('พักก่อน ไม่เป็นไรเลย ค่อยๆ ก้าวไปทีละนิด 🌿')" class="px-2.5 py-1 rounded-full bg-sage-50 hover:bg-sage-100 border border-sage-200 text-sage-700 text-[11px] font-medium transition cursor-pointer active:scale-95">
+                                        + พักก่อน ไม่เป็นไรเลย
+                                    </button>
+                                    <button type="button" onclick="appendStarterChip('เธอเคยผ่านเรื่องยากกว่านี้มาได้แล้ว ✨')" class="px-2.5 py-1 rounded-full bg-sky-50 hover:bg-sky-100 border border-sky-200 text-sky-700 text-[11px] font-medium transition cursor-pointer active:scale-95">
+                                        + เธอเคยผ่านมาได้แล้ว
+                                    </button>
+                                </div>
+
+                                <!-- Clean Lined Stationery Card (Empty Value + Full Example Placeholder) -->
+                                <div class="flex-1 flex flex-col bg-white rounded-2xl border border-amberSoft-200/90 shadow-xs p-4 focus-within:border-amberSoft-500 transition">
+                                    <textarea id="input-letter" class="w-full flex-1 min-h-[205px] resize-none bg-transparent text-[15px] text-slate-800 leading-7 font-body focus:outline-none placeholder:text-slate-400/90" placeholder="ตัวอย่าง: ไม่จำเป็นต้องแก้ทุกปัญหาให้เสร็จในวันนี้ แค่หายใจเข้าลึกๆ แล้วค่อยๆ ก้าวไปทีละนิด เธอเคยผ่านช่วงที่ยากกว่านี้มาได้แล้ว ครั้งนี้ก็เหมือนกัน เราภูมิใจในตัวเธอเสมอนะ 💛"></textarea>
+                                    <div class="pt-2 border-t border-slate-100 flex items-center justify-between text-[11px] text-slate-400">
+                                        <span>จาก: ตัวฉันในวันที่ดี</span>
+                                        <button type="button" onclick="clearLetterBox()" class="hover:text-slate-600 cursor-pointer">ล้างข้อความ</button>
+                                    </div>
+                                </div>
+                            </div>
+
+                            <!-- STEP 2: Coping Tools Chips & Trusted Contact (Empty Inputs) -->
+                            <div id="letter-step-2" class="hidden flex-1 flex flex-col space-y-4">
+                                <div>
+                                    <h3 class="text-base font-bold text-slate-800">ตัวช่วย & คนที่ไว้ใจ 🧭</h3>
+                                    <p class="text-xs text-slate-500 mt-0.5">เลือกวิธีฮีลใจและระบุคนที่ติดต่อได้เมื่อต้องการ</p>
+                                </div>
+
+                                <!-- Tap-to-Select Coping Chips -->
+                                <div class="space-y-2">
+                                    <div id="coping-chips-grid" class="grid grid-cols-2 gap-2">
+                                        <!-- Rendered dynamically by JS -->
+                                    </div>
+                                    <div class="flex gap-2 pt-1">
+                                        <input id="custom-coping-input" type="text" class="flex-1 rounded-xl bg-white border border-slate-200 px-3 py-2 text-xs text-slate-800 focus:outline-none focus:border-sage-500 placeholder:text-slate-400" placeholder="เพิ่มวิธีฮีลใจของคุณเอง...">
+                                        <button type="button" onclick="addCustomCopingChip()" class="px-3.5 py-2 rounded-xl bg-sage-100 hover:bg-sage-200 text-sage-800 text-xs font-bold transition cursor-pointer">
+                                            เพิ่ม
+                                        </button>
+                                    </div>
+                                </div>
+
+                                <!-- Clean 2-Field Trusted Contact Card (Starts Empty with Placeholder) -->
+                                <div class="bg-white rounded-2xl border border-coralSoft-100 p-4 shadow-2xs space-y-3">
+                                    <div class="flex items-center justify-between">
+                                        <div class="flex items-center gap-1.5 text-xs font-bold text-coralSoft-600">
+                                            <i data-lucide="heart" class="w-3.5 h-3.5"></i>
+                                            <span>คนที่ไว้ใจ (โทรหาเมื่อไม่ไหว)</span>
+                                        </div>
+                                        <button type="button" onclick="fillContactExample()" class="text-[11px] font-semibold text-coralSoft-600 hover:underline cursor-pointer">
+                                            ใส่ตัวอย่าง
+                                        </button>
+                                    </div>
+                                    <div class="grid grid-cols-2 gap-2.5">
+                                        <div>
+                                            <label class="block text-[11px] text-slate-400 mb-1">ชื่อ / ความสัมพันธ์</label>
+                                            <input id="input-contact-name" type="text" class="w-full rounded-xl bg-slate-50 border border-slate-200 px-3 py-2 text-xs font-medium text-slate-800 focus:outline-none focus:bg-white focus:border-coralSoft-500 placeholder:text-slate-400" placeholder="เช่น พี่สาว / เพื่อนสนิท">
+                                        </div>
+                                        <div>
+                                            <label class="block text-[11px] text-slate-400 mb-1">เบอร์โทรศัพท์</label>
+                                            <input id="input-contact-phone" type="tel" class="w-full rounded-xl bg-slate-50 border border-slate-200 px-3 py-2 text-xs font-medium text-slate-800 focus:outline-none focus:bg-white focus:border-coralSoft-500 placeholder:text-slate-400" placeholder="เช่น 081-234-5678">
+                                        </div>
+                                    </div>
+                                </div>
+                            </div>
+
+                        </div>
+
+                        <!-- ===================================================== -->
+                        <!-- LIFF BODY 2: POCKET WELLNESS MAP (View & Empty Editor) -->
+                        <!-- ===================================================== -->
+                        <div id="liff-body-card" class="hidden flex-1 overflow-y-auto line-scroll px-5 py-3.5 flex flex-col space-y-3">
+                            
+                            <!-- Sub-pill switcher: View Visual Card vs Edit 4 Boxes -->
+                            <div class="flex items-center justify-between bg-slate-100 p-1 rounded-xl shrink-0">
+                                <button id="card-subtab-view" onclick="switchCardSubTab('view')" class="flex-1 py-1.5 rounded-lg text-xs font-bold bg-white text-sage-800 shadow-2xs transition cursor-pointer">
+                                    🪪 ดูการ์ดของฉัน
+                                </button>
+                                <button id="card-subtab-edit" onclick="switchCardSubTab('edit')" class="flex-1 py-1.5 rounded-lg text-xs font-semibold text-slate-600 hover:text-slate-800 transition cursor-pointer">
+                                    ✏️ แก้ไขการ์ด 4 ช่อง
+                                </button>
+                            </div>
+
+                            <!-- SUB-VIEW A: Visual 4-Quadrant Pocket Card Preview -->
+                            <div id="card-view-panel" class="space-y-2.5 flex-1">
+                                <div class="bg-white rounded-2xl border-2 border-sage-200 shadow-sm overflow-hidden">
+                                    <div class="bg-gradient-to-r from-sage-600 to-sage-700 px-3.5 py-2 text-white flex items-center justify-between">
+                                        <span class="text-xs font-bold font-en">POCKET WELLNESS MAP</span>
+                                        <span class="text-[10px] bg-white/20 px-2 py-0.5 rounded-full">4 ส่วนดูแลใจ</span>
+                                    </div>
+                                    <div class="grid grid-cols-2 divide-x divide-y divide-slate-100">
+                                        <div class="p-3 bg-sage-50/40">
+                                            <div class="text-[10px] font-bold text-sage-700">1. สภาพปกติ (Baseline)</div>
+                                            <p id="card-display-baseline" class="text-[11px] text-slate-700 mt-1 leading-relaxed"></p>
+                                        </div>
+                                        <div class="p-3 bg-amberSoft-50/40">
+                                            <div class="text-[10px] font-bold text-amberSoft-600">2. สัญญาณเตือน</div>
+                                            <p id="card-display-warning" class="text-[11px] text-slate-700 mt-1 leading-relaxed"></p>
+                                        </div>
+                                        <div class="p-3 bg-sky-50/40">
+                                            <div class="text-[10px] font-bold text-sky-700">3. วิธีรับมือที่ได้ผล</div>
+                                            <p id="card-display-coping" class="text-[11px] text-slate-700 mt-1 leading-relaxed"></p>
+                                        </div>
+                                        <div class="p-3 bg-coralSoft-50/40">
+                                            <div class="text-[10px] font-bold text-coralSoft-600">4. คนที่ติดต่อได้</div>
+                                            <p id="card-display-contacts" class="text-[11px] text-slate-700 mt-1 leading-relaxed"></p>
+                                        </div>
+                                    </div>
+                                </div>
+
+                                <!-- Emergency Hotline Quick Call -->
+                                <a href="tel:1323" onclick="showToast('จำลองการโทรสายด่วนสุขภาพจิต 1323')" class="w-full py-2.5 bg-coralSoft-500 hover:bg-coralSoft-600 text-white rounded-xl text-xs font-bold flex items-center justify-center gap-1.5 shadow-xs transition">
+                                    <i data-lucide="phone-call" class="w-3.5 h-3.5"></i>
+                                    <span>สายด่วนสุขภาพจิต 1323 (โทรฟรี 24 ชม.)</span>
+                                </a>
+                            </div>
+
+                            <!-- SUB-VIEW B: 4-Quadrant Editor (All Inputs Start EMPTY with Placeholders) -->
+                            <div id="card-edit-panel" class="hidden space-y-2.5 flex-1">
+                                <div class="flex items-center justify-between">
+                                    <span class="text-[11px] text-slate-500">แตะแต่ละช่องเพื่อพิมพ์ใหม่ได้ทันที</span>
+                                    <button type="button" onclick="fillAllCardExamples()" class="px-2.5 py-1 rounded-lg bg-sage-100 hover:bg-sage-200 text-sage-800 text-[11px] font-bold flex items-center gap-1 transition cursor-pointer">
+                                        <i data-lucide="sparkles" class="w-3 h-3"></i>
+                                        <span>ใส่ข้อความตัวอย่างทั้งหมด</span>
+                                    </button>
+                                </div>
+
+                                <div class="p-3 rounded-2xl bg-white border border-sage-200 shadow-2xs">
+                                    <label class="block text-xs font-bold text-sage-700">1. สภาพจิตใจปกติ (Baseline)</label>
+                                    <textarea id="input-baseline" rows="2" class="w-full mt-1.5 text-xs text-slate-800 bg-sage-50/40 focus:bg-white rounded-xl p-2.5 border border-sage-100 focus:border-sage-500 focus:outline-none resize-none placeholder:text-slate-400" placeholder="ตัวอย่าง: นอนหลับ 7-8 ชม. คุยเล่นกับเพื่อนได้ปกติ มีสมาธิทำงาน"></textarea>
+                                </div>
+
+                                <div class="p-3 rounded-2xl bg-white border border-amberSoft-200 shadow-2xs">
+                                    <label class="block text-xs font-bold text-amberSoft-600">2. สัญญาณเตือนเมื่อเริ่มไม่ดี</label>
+                                    <textarea id="input-warning" rows="2" class="w-full mt-1.5 text-xs text-slate-800 bg-amberSoft-50/40 focus:bg-white rounded-xl p-2.5 border border-amberSoft-100 focus:border-amberSoft-500 focus:outline-none resize-none placeholder:text-slate-400" placeholder="ตัวอย่าง: เริ่มนอนดึก เก็บตัวไม่อยากตอบแชท หงุดหงิดง่าย"></textarea>
+                                </div>
+
+                                <div class="p-3 rounded-2xl bg-white border border-sky-200 shadow-2xs">
+                                    <label class="block text-xs font-bold text-sky-700">3. วิธีรับมือที่เคยได้ผล</label>
+                                    <textarea id="input-card-coping" rows="2" class="w-full mt-1.5 text-xs text-slate-800 bg-sky-50/40 focus:bg-white rounded-xl p-2.5 border border-sky-100 focus:border-sky-500 focus:outline-none resize-none placeholder:text-slate-400" placeholder="ตัวอย่าง: ฟังเพลงสบายๆ เดินออกไปรับลม หยุดเล่นโซเชียลพักหนึ่ง"></textarea>
+                                </div>
+
+                                <div class="p-3 rounded-2xl bg-white border border-coralSoft-200 shadow-2xs">
+                                    <label class="block text-xs font-bold text-coralSoft-600">4. คนที่ติดต่อขอความช่วยเหลือได้</label>
+                                    <textarea id="input-card-contacts" rows="2" class="w-full mt-1.5 text-xs text-slate-800 bg-coralSoft-50/40 focus:bg-white rounded-xl p-2.5 border border-coralSoft-100 focus:border-coralSoft-500 focus:outline-none resize-none placeholder:text-slate-400" placeholder="ตัวอย่าง: แม่ (081-xxx-xxxx), เพื่อนสนิทมิ้นท์, สายด่วนสุขภาพจิต 1323"></textarea>
+                                </div>
+                            </div>
+                        </div>
+
+                        <!-- LIFF Sticky Footer Action (Adapts cleanly to Step 1, Step 2, or Card Tab) -->
+                        <div class="px-5 py-3.5 bg-white border-t border-slate-100 shrink-0">
+                            <!-- Footer for Step 1 -->
+                            <div id="footer-step-1">
+                                <button type="button" onclick="goToLetterStep(2)" class="w-full py-3 bg-amberSoft-500 hover:bg-amberSoft-600 text-white rounded-2xl text-xs font-bold shadow-sm flex items-center justify-center gap-1.5 transition cursor-pointer">
+                                    <span>ถัดไป: เลือกตัวช่วย & คนที่ไว้ใจ</span>
+                                    <i data-lucide="arrow-right" class="w-4 h-4"></i>
+                                </button>
+                            </div>
+
+                            <!-- Footer for Step 2 -->
+                            <div id="footer-step-2" class="hidden flex gap-2.5">
+                                <button type="button" onclick="goToLetterStep(1)" class="px-4 py-3 bg-slate-100 hover:bg-slate-200 text-slate-700 rounded-2xl text-xs font-bold transition cursor-pointer">
+                                    ← ย้อนกลับ
+                                </button>
+                                <button type="button" onclick="saveLetterAndSendFlex()" class="flex-1 py-3 bg-line-green hover:bg-[#05b34c] text-white rounded-2xl text-xs font-bold shadow-md flex items-center justify-center gap-1.5 transition cursor-pointer">
+                                    <i data-lucide="lock" class="w-3.5 h-3.5"></i>
+                                    <span>บันทึกและปิดผนึกจดหมาย</span>
+                                </button>
+                            </div>
+
+                            <!-- Footer for Pocket Card Tab -->
+                            <div id="footer-card-tab" class="hidden">
+                                <button type="button" onclick="saveCardAndClose()" class="w-full py-3 bg-sage-600 hover:bg-sage-700 text-white rounded-2xl text-xs font-bold shadow-sm flex items-center justify-center gap-1.5 transition cursor-pointer">
+                                    <i data-lucide="check" class="w-4 h-4"></i>
+                                    <span>บันทึกข้อมูลการ์ดดูแลใจ</span>
+                                </button>
+                            </div>
+                        </div>
+
+                    </div>
+                    <!-- END OF LIFF DRAWER -->
+
+                </div>
+            </div>
+        </main>
+
+    </div>
+
+    <!-- Application Script -->
+    <script>
+        // ==========================================
+        // 1. STATE & WARM, CONCISE THAI EXAMPLES
+        // ==========================================
+        const DEFAULT_LETTER_EXAMPLE = "ไม่จำเป็นต้องแก้ทุกปัญหาให้เสร็จในวันนี้ แค่หายใจเข้าลึกๆ แล้วค่อยๆ ก้าวไปทีละนิด เธอเคยผ่านช่วงที่ยากกว่านี้มาได้แล้ว ครั้งนี้ก็เหมือนกัน เราภูมิใจในตัวเธอเสมอนะ 💛";
+
+        const CARD_EXAMPLES = {
+            baseline: "นอนหลับ 7-8 ชม. คุยเล่นกับเพื่อนได้ปกติ มีสมาธิทำงาน",
+            warning: "เริ่มนอนดึก เก็บตัวไม่อยากตอบแชท หงุดหงิดง่าย",
+            coping: "ฟังเพลงสบายๆ เดินออกไปรับลม หยุดเล่นโซเชียลพักหนึ่ง",
+            contacts: "แม่ (081-234-5678), เพื่อนสนิทมิ้นท์, สายด่วนสุขภาพจิต 1323"
+        };
+
+        const availableCopingOptions = [
+            { id: "music", label: "🎧 ฟังเพลงโปรด", selected: true },
+            { id: "walk", label: "🚶 เดินรับลม 10 นาที", selected: true },
+            { id: "breathe", label: "🌬️ หายใจลึกๆ 4-7-8", selected: true },
+            { id: "water", label: "💧 ดื่มน้ำเย็นช้าๆ", selected: false },
+            { id: "journal", label: "📓 เขียนระบายลงสมุด", selected: false },
+            { id: "nap", label: "🛌 นอนพักสายตา 20 นาที", selected: false }
+        ];
+
+        // Pre-populated saved state for check-in demo (while input boxes start EMPTY!)
+        const userData = {
+            letter: DEFAULT_LETTER_EXAMPLE,
+            baseline: CARD_EXAMPLES.baseline,
+            warning: CARD_EXAMPLES.warning,
+            cardCoping: CARD_EXAMPLES.coping,
+            cardContacts: CARD_EXAMPLES.contacts,
+            contactName: "แม่",
+            contactPhone: "081-234-5678"
+        };
+
+        let isRichMenuOpen = true;
+        let currentLetterStep = 1;
+
+        // ==========================================
+        // 2. INITIALIZATION
+        // ==========================================
+        window.onload = function () {
+            lucide.createIcons();
+            clearAllEditorInputs();
+            renderCopingChips();
+            updateCardPreviewTexts();
+            resetChat();
+        };
+
+        // Keep all form inputs EMPTY on open so user can tap and type immediately without deleting
+        function clearAllEditorInputs() {
+            document.getElementById('input-letter').value = "";
+            document.getElementById('input-contact-name').value = "";
+            document.getElementById('input-contact-phone').value = "";
+            document.getElementById('custom-coping-input').value = "";
+            document.getElementById('input-baseline').value = "";
+            document.getElementById('input-warning').value = "";
+            document.getElementById('input-card-coping').value = "";
+            document.getElementById('input-card-contacts').value = "";
+        }
+
+        function updateStateFromLetterInputs() {
+            const typedLetter = document.getElementById('input-letter').value.trim();
+            const typedName = document.getElementById('input-contact-name').value.trim();
+            const typedPhone = document.getElementById('input-contact-phone').value.trim();
+
+            if (typedLetter) userData.letter = typedLetter;
+            if (typedName) userData.contactName = typedName;
+            if (typedPhone) userData.contactPhone = typedPhone;
+            updateCardPreviewTexts();
+        }
+
+        function updateStateFromCardInputs() {
+            const b = document.getElementById('input-baseline').value.trim();
+            const w = document.getElementById('input-warning').value.trim();
+            const c = document.getElementById('input-card-coping').value.trim();
+            const ct = document.getElementById('input-card-contacts').value.trim();
+
+            if (b) userData.baseline = b;
+            if (w) userData.warning = w;
+            if (c) userData.cardCoping = c;
+            if (ct) userData.cardContacts = ct;
+            updateCardPreviewTexts();
+        }
+
+        function getSelectedCopingList() {
+            const selected = availableCopingOptions.filter(c => c.selected).map(c => c.label);
+            return selected.length > 0 ? selected : ["🎧 ฟังเพลงโปรด", "🌬️ หายใจลึกๆ 4-7-8"];
+        }
+
+        function updateCardPreviewTexts() {
+            const bEl = document.getElementById('card-display-baseline');
+            const wEl = document.getElementById('card-display-warning');
+            const cEl = document.getElementById('card-display-coping');
+            const ctEl = document.getElementById('card-display-contacts');
+
+            if (bEl) bEl.innerText = userData.baseline;
+            if (wEl) wEl.innerText = userData.warning;
+            if (cEl) cEl.innerText = userData.cardCoping;
+            if (ctEl) ctEl.innerText = userData.cardContacts;
+        }
+
+        // ==========================================
+        // 3. CLEAN 2-STEP LIFF DRAWER & CHIPS
+        // ==========================================
+        function openLiffDrawer(tab = 'letter') {
+            clearAllEditorInputs();
+            renderCopingChips();
+            updateCardPreviewTexts();
+            switchLiffTab(tab);
+            if (tab === 'letter') goToLetterStep(1);
+            if (tab === 'card') switchCardSubTab('view');
+            const drawer = document.getElementById('liff-drawer');
+            drawer.classList.remove('liff-closed');
+            drawer.classList.add('liff-open');
+            lucide.createIcons();
+        }
+
+        function closeLiffDrawer() {
+            const drawer = document.getElementById('liff-drawer');
+            drawer.classList.remove('liff-open');
+            drawer.classList.add('liff-closed');
+        }
+
+        function switchLiffTab(tab) {
+            const tabLetter = document.getElementById('liff-tab-letter');
+            const tabCard = document.getElementById('liff-tab-card');
+            const bodyLetter = document.getElementById('liff-body-letter');
+            const bodyCard = document.getElementById('liff-body-card');
+            const title = document.getElementById('liff-title');
+
+            if (tab === 'letter') {
+                title.innerText = "จดหมายจากตัวเราในวันที่ดี";
+                tabLetter.className = "flex-1 py-2 rounded-xl text-xs font-bold bg-amberSoft-500 text-white shadow-2xs transition cursor-pointer";
+                tabCard.className = "flex-1 py-2 rounded-xl text-xs font-semibold bg-slate-100 text-slate-600 hover:bg-slate-200/70 transition cursor-pointer";
+                bodyLetter.classList.remove('hidden');
+                bodyCard.classList.add('hidden');
+                goToLetterStep(currentLetterStep);
+            } else {
+                updateCardPreviewTexts();
+                title.innerText = "Pocket Wellness Map";
+                tabCard.className = "flex-1 py-2 rounded-xl text-xs font-bold bg-sage-600 text-white shadow-2xs transition cursor-pointer";
+                tabLetter.className = "flex-1 py-2 rounded-xl text-xs font-semibold bg-slate-100 text-slate-600 hover:bg-slate-200/70 transition cursor-pointer";
+                bodyCard.classList.remove('hidden');
+                bodyLetter.classList.add('hidden');
+                document.getElementById('footer-step-1').classList.add('hidden');
+                document.getElementById('footer-step-2').classList.add('hidden');
+                document.getElementById('footer-card-tab').classList.remove('hidden');
+            }
+        }
+
+        function switchCardSubTab(subtab) {
+            const btnView = document.getElementById('card-subtab-view');
+            const btnEdit = document.getElementById('card-subtab-edit');
+            const panelView = document.getElementById('card-view-panel');
+            const panelEdit = document.getElementById('card-edit-panel');
+
+            if (subtab === 'view') {
+                btnView.className = "flex-1 py-1.5 rounded-lg text-xs font-bold bg-white text-sage-800 shadow-2xs transition cursor-pointer";
+                btnEdit.className = "flex-1 py-1.5 rounded-lg text-xs font-semibold text-slate-600 hover:text-slate-800 transition cursor-pointer";
+                panelView.classList.remove('hidden');
+                panelEdit.classList.add('hidden');
+            } else {
+                btnEdit.className = "flex-1 py-1.5 rounded-lg text-xs font-bold bg-white text-sage-800 shadow-2xs transition cursor-pointer";
+                btnView.className = "flex-1 py-1.5 rounded-lg text-xs font-semibold text-slate-600 hover:text-slate-800 transition cursor-pointer";
+                panelEdit.classList.remove('hidden');
+                panelView.classList.add('hidden');
+            }
+            lucide.createIcons();
+        }
+
+        function goToLetterStep(step) {
+            currentLetterStep = step;
+            const s1 = document.getElementById('letter-step-1');
+            const s2 = document.getElementById('letter-step-2');
+            const f1 = document.getElementById('footer-step-1');
+            const f2 = document.getElementById('footer-step-2');
+            const fCard = document.getElementById('footer-card-tab');
+            const dot1 = document.getElementById('step-dot-1');
+            const dot2 = document.getElementById('step-dot-2');
+
+            fCard.classList.add('hidden');
+
+            if (step === 1) {
+                s1.classList.remove('hidden');
+                s2.classList.add('hidden');
+                f1.classList.remove('hidden');
+                f2.classList.add('hidden');
+                dot1.className = "h-1.5 w-8 rounded-full bg-amberSoft-500 transition-all duration-300";
+                dot2.className = "h-1.5 w-8 rounded-full bg-slate-200 transition-all duration-300";
+            } else {
+                s1.classList.add('hidden');
+                s2.classList.remove('hidden');
+                f1.classList.add('hidden');
+                f2.classList.remove('hidden');
+                dot1.className = "h-1.5 w-8 rounded-full bg-amberSoft-200 transition-all duration-300";
+                dot2.className = "h-1.5 w-8 rounded-full bg-amberSoft-500 transition-all duration-300";
+            }
+            lucide.createIcons();
+        }
+
+        function renderCopingChips() {
+            const grid = document.getElementById('coping-chips-grid');
+            if (!grid) return;
+            grid.innerHTML = availableCopingOptions.map((opt, idx) => `
+                <button type="button" onclick="toggleCopingChip(${idx})" class="p-2.5 rounded-xl border text-left text-xs font-medium transition cursor-pointer flex items-center justify-between ${
+                    opt.selected 
+                    ? 'bg-sage-50 border-sage-500 text-sage-800 font-bold shadow-2xs' 
+                    : 'bg-white border-slate-200 text-slate-600 hover:bg-slate-50'
+                }">
+                    <span class="truncate">${escapeHtml(opt.label)}</span>
+                    ${opt.selected ? '<span class="text-sage-600 text-xs ml-1">✓</span>' : ''}
+                </button>
+            `).join('');
+        }
+
+        function toggleCopingChip(index) {
+            availableCopingOptions[index].selected = !availableCopingOptions[index].selected;
+            renderCopingChips();
+        }
+
+        function addCustomCopingChip() {
+            const input = document.getElementById('custom-coping-input');
+            const val = input.value.trim();
+            if (!val) return;
+            availableCopingOptions.push({ id: 'custom-' + Date.now(), label: "✨ " + val, selected: true });
+            input.value = "";
+            renderCopingChips();
+            showToast("เพิ่มวิธีรับมือเรียบร้อยแล้ว");
+        }
+
+        function fillLetterExample() {
+            const box = document.getElementById('input-letter');
+            box.value = DEFAULT_LETTER_EXAMPLE;
+            box.focus();
+            showToast("ใส่ข้อความตัวอย่างเรียบร้อยแล้ว");
+        }
+
+        function appendStarterChip(phrase) {
+            const box = document.getElementById('input-letter');
+            const current = box.value.trim();
+            box.value = current ? `${current}\n${phrase}` : phrase;
+            box.focus();
+        }
+
+        function fillContactExample() {
+            document.getElementById('input-contact-name').value = "พี่สาว / เพื่อนสนิท (มิ้นท์)";
+            document.getElementById('input-contact-phone').value = "081-234-5678";
+            showToast("ใส่ตัวอย่างคนที่ไว้ใจเรียบร้อยแล้ว");
+        }
+
+        function fillAllCardExamples() {
+            document.getElementById('input-baseline').value = CARD_EXAMPLES.baseline;
+            document.getElementById('input-warning').value = CARD_EXAMPLES.warning;
+            document.getElementById('input-card-coping').value = CARD_EXAMPLES.coping;
+            document.getElementById('input-card-contacts').value = CARD_EXAMPLES.contacts;
+            showToast("ใส่ข้อความตัวอย่างทั้ง 4 ช่องแล้ว");
+        }
+
+        function clearLetterBox() {
+            const box = document.getElementById('input-letter');
+            box.value = "";
+            box.focus();
+        }
+
+        function saveLetterAndSendFlex() {
+            updateStateFromLetterInputs();
+            closeLiffDrawer();
+
+            const previewSnippet = userData.letter.length > 72 
+                ? userData.letter.substring(0, 72) + "..." 
+                : userData.letter;
+
+            appendBotFlexMessage(`
+                <div class="bg-white rounded-2xl overflow-hidden shadow-sm border border-amberSoft-200">
+                    <div class="bg-gradient-to-r from-amberSoft-500 to-amberSoft-600 px-3.5 py-2.5 text-white flex items-center gap-1.5">
+                        <span class="text-sm">🔒</span>
+                        <span class="text-xs font-bold">ปิดผนึกจดหมายเรียบร้อยแล้ว</span>
+                    </div>
+                    <div class="p-3.5 space-y-2.5">
+                        <div class="p-2.5 rounded-xl bg-[#FDFBF7] border border-dashed border-amberSoft-200 text-xs text-slate-700 italic leading-relaxed">
+                            "${escapeHtml(previewSnippet)}"
+                        </div>
+                        <div class="text-[11px] text-slate-500 flex items-center justify-between pt-1 border-t border-slate-100">
+                            <span>คนที่ไว้ใจ: <strong class="text-slate-700">${escapeHtml(userData.contactName)}</strong></span>
+                            <span class="text-sage-600 font-bold">พร้อมดูแลใจ ✓</span>
+                        </div>
+                        <button onclick="triggerWeeklyCheckInPrompt()" class="w-full py-2 bg-sage-50 hover:bg-sage-100 text-sage-700 rounded-xl text-xs font-bold transition cursor-pointer">
+                            ทดลองเช็กอินประจำสัปดาห์ →
+                        </button>
+                    </div>
+                </div>
+            `);
+        }
+
+        function saveCardAndClose() {
+            updateStateFromCardInputs();
+            switchCardSubTab('view');
+            showToast("บันทึกการ์ดดูแลใจ 4 ส่วนเรียบร้อยแล้ว");
+        }
+
+        // ==========================================
+        // 4. LINE CHAT & WEEKLY CHECK-IN FLOWS (Crisp & Scannable)
+        // ==========================================
+        function resetChat() {
+            const feed = document.getElementById('chat-feed');
+            feed.innerHTML = `
+                <div class="flex justify-center my-1">
+                    <span class="bg-black/20 text-white text-[10px] px-3 py-0.5 rounded-full font-medium">วันนี้</span>
+                </div>
+            `;
+            appendBotTextBubble(`
+                <p class="font-bold text-slate-800">สวัสดี! ยินดีต้อนรับสู่ RE-MIND 🌿</p>
+                <p class="mt-1 text-slate-600 leading-relaxed">เราช่วยเก็บ <strong>"จดหมายจากตัวคุณในวันที่ดี"</strong> และ <strong>"แผนรับมือ"</strong> ไว้ให้คุณเปิดอ่านในวันที่ต้องการ</p>
+                <p class="mt-1.5 text-[11px] text-sage-700 font-bold">👇 แตะเลือกเมนูด้านล่างเพื่อเริ่มต้น</p>
+            `);
+        }
+
+        function triggerWeeklyCheckInPrompt() {
+            appendBotFlexMessage(`
+                <div class="bg-white rounded-2xl overflow-hidden shadow-sm border border-slate-100">
+                    <div class="bg-sage-600 px-3.5 py-2.5 text-white flex items-center justify-between">
+                        <span class="text-xs font-bold">🗓️ เช็กอินอารมณ์ประจำสัปดาห์</span>
+                    </div>
+                    <div class="p-3.5">
+                        <p class="text-xs text-slate-700 leading-relaxed">
+                            แวะมาทักทายนะ 🤍 สัปดาห์นี้สภาพจิตใจของคุณเป็นอย่างไรบ้าง?
+                        </p>
+                        <div class="mt-3 space-y-1.5">
+                            <button onclick="runDemoScenario('good')" class="w-full py-2 px-3 rounded-xl bg-emerald-50 hover:bg-emerald-100 border border-emerald-200 text-emerald-800 text-xs font-bold flex items-center justify-between transition cursor-pointer">
+                                <span>😊 ดีมาก / ปกติดี</span>
+                                <span class="text-[10px] font-normal opacity-75">แตะเลือก</span>
+                            </button>
+                            <button onclick="runDemoScenario('struggling')" class="w-full py-2 px-3 rounded-xl bg-amberSoft-50 hover:bg-amberSoft-100 border border-amberSoft-200 text-amberSoft-600 text-xs font-bold flex items-center justify-between transition cursor-pointer">
+                                <span>😔 เริ่มเครียด / รู้สึกแย่</span>
+                                <span class="text-[10px] font-normal opacity-75">แตะเลือก</span>
+                            </button>
+                            <button onclick="runDemoScenario('crisis')" class="w-full py-2 px-3 rounded-xl bg-coralSoft-50 hover:bg-coralSoft-100 border border-coralSoft-200 text-coralSoft-600 text-xs font-bold flex items-center justify-between transition cursor-pointer">
+                                <span>🆘 ไม่ไหวแล้ว / ต้องการคนช่วย</span>
+                                <span class="text-[10px] font-normal opacity-75">แตะเลือก</span>
+                            </button>
+                        </div>
+                    </div>
+                </div>
+            `);
+        }
+
+        function runDemoScenario(scenario) {
+            closeLiffDrawer();
+
+            if (scenario === 'good') {
+                appendUserBubble("😊 ดีมาก / ปกติดี");
+                showTypingAndRespond(() => {
+                    appendBotTextBubble(`
+                        <p class="font-bold text-sage-700">ดีใจที่ได้ยินแบบนั้นนะ! ✨</p>
+                        <p class="mt-1 text-slate-600 leading-relaxed">
+                            ในวันที่จิตใจเข้มแข็ง ลองเขียนจดหมายฝากกำลังใจให้ตัวเองในอนาคตเพิ่มไว้ได้เสมอนะ
+                        </p>
+                        <button onclick="openLiffDrawer('letter')" class="mt-2.5 w-full py-2 px-3 bg-amberSoft-50 hover:bg-amberSoft-100 text-amberSoft-700 border border-amberSoft-200 rounded-xl text-xs font-bold transition cursor-pointer">
+                            ✉️ เขียนจดหมายถึงตัวเองในวันที่ดี
+                        </button>
+                    `);
+                });
+
+            } else if (scenario === 'struggling') {
+                appendUserBubble("😔 เริ่มเครียด / รู้สึกแย่");
+                showTypingAndRespond(() => {
+                    const chipsHtml = getSelectedCopingList()
+                        .map(item => `<span class="inline-block px-2 py-1 rounded-lg bg-white text-sky-900 text-[11px] font-medium border border-sky-200">${escapeHtml(item)}</span>`)
+                        .join(' ');
+
+                    appendBotFlexMessage(`
+                        <div class="bg-white rounded-2xl overflow-hidden shadow-md border border-amberSoft-200">
+                            <div class="bg-gradient-to-r from-amberSoft-500 to-amberSoft-600 px-3.5 py-2.5 text-white">
+                                <div class="text-[10px] uppercase tracking-wider opacity-90 font-en">Letter from Good-Day Me</div>
+                                <div class="text-xs font-bold mt-0.5">💌 จดหมายจากตัวคุณในวันที่ดี</div>
+                            </div>
+
+                            <div class="p-3.5 space-y-3">
+                                <div class="p-3 rounded-xl bg-[#FDFBF7] border border-amberSoft-200 text-xs text-slate-800 whitespace-pre-line leading-relaxed font-body">
+                                    "${escapeHtml(userData.letter)}"
+                                </div>
+
+                                <div class="p-3 rounded-xl bg-sky-50 border border-sky-200 space-y-1.5">
+                                    <div class="text-[11px] font-bold text-sky-900">🧭 วิธีรับมือที่คุณเลือกไว้:</div>
+                                    <div class="flex flex-wrap gap-1.5">
+                                        ${chipsHtml}
+                                    </div>
+                                </div>
+
+                                <div class="pt-0.5 grid grid-cols-2 gap-1.5">
+                                    <button onclick="handlePostLetterFeedback('better')" class="py-2 px-2 bg-sage-600 hover:bg-sage-700 text-white rounded-xl text-[11px] font-bold transition cursor-pointer">
+                                        ดีขึ้นแล้ว 🌿
+                                    </button>
+                                    <button onclick="runDemoScenario('crisis')" class="py-2 px-2 bg-coralSoft-50 hover:bg-coralSoft-100 text-coralSoft-600 border border-coralSoft-200 rounded-xl text-[11px] font-bold transition cursor-pointer">
+                                        ยังต้องการคนช่วย 🆘
+                                    </button>
+                                </div>
+                            </div>
+                        </div>
+                    `);
+                });
+
+            } else if (scenario === 'crisis') {
+                appendUserBubble("🆘 ไม่ไหวแล้ว / ต้องการความช่วยเหลือ");
+                showTypingAndRespond(() => {
+                    appendBotFlexMessage(`
+                        <div class="bg-white rounded-2xl overflow-hidden shadow-md border-2 border-coralSoft-500">
+                            <div class="bg-coralSoft-500 px-3.5 py-2.5 text-white">
+                                <span class="text-xs font-bold">🤍 คุณไม่จำเป็นต้องเผชิญเรื่องนี้คนเดียว</span>
+                            </div>
+
+                            <div class="p-3.5 space-y-2.5">
+                                <p class="text-xs text-slate-700 leading-relaxed">
+                                    ลองโทรคุยกับคนที่พร้อมรับฟังคุณตอนนี้เลยนะ:
+                                </p>
+
+                                <a href="tel:${escapeHtml(userData.contactPhone)}" onclick="showToast('จำลองการโทรหา ${escapeHtml(userData.contactName)} (${escapeHtml(userData.contactPhone)})')" class="w-full py-2.5 px-3 bg-coralSoft-500 hover:bg-coralSoft-600 text-white rounded-xl text-xs font-bold flex items-center justify-center gap-1.5 shadow-sm transition">
+                                    <span>📞 โทรหา ${escapeHtml(userData.contactName)} (${escapeHtml(userData.contactPhone)})</span>
+                                </a>
+
+                                <a href="tel:1323" onclick="showToast('จำลองการโทรสายด่วนสุขภาพจิต 1323')" class="w-full py-2.5 px-3 bg-slate-900 hover:bg-slate-800 text-white rounded-xl text-xs font-bold flex items-center justify-center gap-1.5 shadow-sm transition">
+                                    <span>🏥 สายด่วนสุขภาพจิต 1323 (ฟรี 24 ชม.)</span>
+                                </a>
+                            </div>
+                        </div>
+                    `);
+                });
+            }
+        }
+
+        function handlePostLetterFeedback(status) {
+            if (status === 'better') {
+                appendUserBubble("รู้สึกดีขึ้นแล้ว ขอบคุณนะ 🌿");
+                showTypingAndRespond(() => {
+                    appendBotTextBubble(`
+                        <p class="font-bold text-sage-700">เก่งมากเลยที่ดูแลใจตัวเองนะ 🤍</p>
+                        <p class="mt-1 text-slate-600">จำไว้นะว่าพลังทั้งหมดนี้มาจาก <strong>ตัวคุณเองในวันที่ดี</strong> RE-MIND แค่ช่วยเก็บรักษาไว้ให้ในวันที่คุณหลงลืมไปเท่านั้นเอง</p>
+                    `);
+                });
+            }
+        }
+
+        function handleCustomMessage(e) {
+            e.preventDefault();
+            const input = document.getElementById('chat-input');
+            const text = input.value.trim();
+            if (!text) return;
+
+            input.value = "";
+            appendUserBubble(text);
+
+            // Simple keyword detection for natural chat interaction
+            const lower = text.toLowerCase();
+            if (lower.includes("ไม่ไหว") || lower.includes("ช่วย") || lower.includes("ตาย") || lower.includes("sos")) {
+                runDemoScenario('crisis');
+            } else if (lower.includes("เครียด") || lower.includes("เหนื่อย") || lower.includes("แย่") || lower.includes("ท้อ") || lower.includes("เศร้า")) {
+                runDemoScenario('struggling');
+            } else if (lower.includes("จดหมาย") || lower.includes("เขียน")) {
+                showTypingAndRespond(() => {
+                    appendBotTextBubble(`
+                        <p>คุณสามารถเปิดหน้าต่างเขียนหรือแก้ไข <strong>Letter from Good-Day Me</strong> ได้ทันทีเลยครับ ✉️</p>
+                        <button onclick="openLiffDrawer('letter')" class="mt-2 w-full py-1.5 bg-amberSoft-500 text-white rounded-xl text-xs font-bold cursor-pointer">เปิดหน้าต่างเขียนจดหมาย</button>
+                    `);
+                });
+            } else {
+                showTypingAndRespond(() => {
+                    appendBotTextBubble(`
+                        <p>รับทราบครับ 🌿 หากต้องการเช็กอินสภาพจิตใจประจำสัปดาห์ หรือเปิดอ่านจดหมายจากตัวคุณในวันที่ดี สามารถกดเลือกที่ <strong>Rich Menu</strong> ด้านล่างได้เลยนะ</p>
+                    `);
+                });
+            }
+        }
+
+        // ==========================================
+        // 5. CHAT RENDERING & UI HELPERS
+        // ==========================================
+        function appendUserBubble(text) {
+            const feed = document.getElementById('chat-feed');
+            const time = getCurrentTime();
+            const html = `
+                <div class="flex justify-end items-end gap-1.5 animate-msg">
+                    <div class="text-[9px] text-white/90 text-right leading-tight mb-0.5 shrink-0">
+                        <div>อ่านแล้ว</div>
+                        <div>${time}</div>
+                    </div>
+                    <div class="bg-line-userBubble text-slate-900 px-3.5 py-2 bubble-user text-xs max-w-[75%] shadow-xs font-medium leading-relaxed">
+                        ${escapeHtml(text)}
+                    </div>
+                </div>
+            `;
+            feed.insertAdjacentHTML('beforeend', html);
+            scrollToBottom();
+        }
+
+        function appendBotTextBubble(innerHTML) {
+            const feed = document.getElementById('chat-feed');
+            const time = getCurrentTime();
+            const html = `
+                <div class="flex items-start gap-2 animate-msg">
+                    <div class="w-8 h-8 rounded-full bg-gradient-to-br from-sage-500 to-sage-700 text-white flex items-center justify-center shrink-0 mt-0.5 shadow-2xs">
+                        <i data-lucide="heart-handshake" class="w-4 h-4"></i>
+                    </div>
+                    <div class="flex flex-col max-w-[80%]">
+                        <span class="text-[10px] text-white/95 font-medium mb-0.5 ml-1 font-en">RE-MIND Official</span>
+                        <div class="flex items-end gap-1.5">
+                            <div class="bg-white text-slate-800 px-3.5 py-2.5 bubble-bot text-xs shadow-xs leading-relaxed">
+                                ${innerHTML}
+                            </div>
+                            <span class="text-[9px] text-white/90 mb-0.5 shrink-0">${time}</span>
+                        </div>
+                    </div>
+                </div>
+            `;
+            feed.insertAdjacentHTML('beforeend', html);
+            lucide.createIcons();
+            scrollToBottom();
+        }
+
+        function appendBotFlexMessage(flexHTML) {
+            const feed = document.getElementById('chat-feed');
+            const time = getCurrentTime();
+            const html = `
+                <div class="flex items-start gap-2 animate-msg">
+                    <div class="w-8 h-8 rounded-full bg-gradient-to-br from-sage-500 to-sage-700 text-white flex items-center justify-center shrink-0 mt-0.5 shadow-2xs">
+                        <i data-lucide="heart-handshake" class="w-4 h-4"></i>
+                    </div>
+                    <div class="flex flex-col w-[84%]">
+                        <span class="text-[10px] text-white/95 font-medium mb-0.5 ml-1 font-en">RE-MIND Official</span>
+                        <div class="flex items-end gap-1.5">
+                            <div class="flex-1">
+                                ${flexHTML}
+                            </div>
+                            <span class="text-[9px] text-white/90 mb-0.5 shrink-0">${time}</span>
+                        </div>
+                    </div>
+                </div>
+            `;
+            feed.insertAdjacentHTML('beforeend', html);
+            lucide.createIcons();
+            scrollToBottom();
+        }
+
+        function showTypingAndRespond(callback) {
+            const feed = document.getElementById('chat-feed');
+            const typingId = 'typing-' + Date.now();
+            const typingHTML = `
+                <div id="${typingId}" class="flex items-start gap-2 animate-msg">
+                    <div class="w-8 h-8 rounded-full bg-gradient-to-br from-sage-500 to-sage-700 text-white flex items-center justify-center shrink-0 mt-0.5">
+                        <i data-lucide="heart-handshake" class="w-4 h-4"></i>
+                    </div>
+                    <div class="bg-white px-3.5 py-2.5 bubble-bot shadow-xs flex items-center gap-1 mt-4">
+                        <span class="w-1.5 h-1.5 rounded-full bg-slate-400 typing-dot"></span>
+                        <span class="w-1.5 h-1.5 rounded-full bg-slate-400 typing-dot"></span>
+                        <span class="w-1.5 h-1.5 rounded-full bg-slate-400 typing-dot"></span>
+                    </div>
+                </div>
+            `;
+            feed.insertAdjacentHTML('beforeend', typingHTML);
+            lucide.createIcons();
+            scrollToBottom();
+
+            setTimeout(() => {
+                const el = document.getElementById(typingId);
+                if (el) el.remove();
+                callback();
+            }, 550);
+        }
+
+        function toggleRichMenu() {
+            const menu = document.getElementById('line-rich-menu');
+            const grid = menu.querySelector('.grid');
+            const chevron = document.getElementById('rich-menu-chevron');
+            isRichMenuOpen = !isRichMenuOpen;
+
+            if (isRichMenuOpen) {
+                grid.classList.remove('hidden');
+                chevron.style.transform = 'rotate(0deg)';
+            } else {
+                grid.classList.add('hidden');
+                chevron.style.transform = 'rotate(180deg)';
+            }
+            scrollToBottom();
+        }
+
+        function toggleRecordingMode(enable) {
+            if (enable) {
+                document.body.classList.add('recording-mode');
+                showToast("เข้าสู่โหมดบันทึกหน้าจอ (Clean Recording Mode)");
+            } else {
+                document.body.classList.remove('recording-mode');
+            }
+        }
+
+        function scrollToBottom() {
+            const feed = document.getElementById('chat-feed');
+            setTimeout(() => {
+                feed.scrollTop = feed.scrollHeight;
+            }, 40);
+        }
+
+        function getCurrentTime() {
+            return new Date().toLocaleTimeString('th-TH', { hour: '2-digit', minute: '2-digit' });
+        }
+
+        let toastTimer;
+        function showToast(msg) {
+            const banner = document.getElementById('toast-banner');
+            document.getElementById('toast-text').innerText = msg;
+            banner.classList.remove('translate-y-20', 'opacity-0');
+            clearTimeout(toastTimer);
+            toastTimer = setTimeout(() => {
+                banner.classList.add('translate-y-20', 'opacity-0');
+            }, 2800);
+        }
+
+        function escapeHtml(text) {
+            if (!text) return "";
+            return text
+                .replace(/&/g, "&amp;")
+                .replace(/</g, "&lt;")
+                .replace(/>/g, "&gt;")
+                .replace(/"/g, "&quot;")
+                .replace(/'/g, "&#039;");
+        }
+    </script>
+</body>
+</html>
